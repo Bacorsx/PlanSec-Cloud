@@ -93,6 +93,10 @@ rm -rf /srv/areas/administracion/ti3062-$NN; cp -r "$P" /srv/areas/administracio
 echo "$PW" | runuser -u $U_ADMIN -- sudo -S bash /srv/areas/administracion/ti3062-$NN/instalador/comun/99-cerrar-ubuntu.sh > /tmp/cerrar.log 2>&1 && ok "cuenta ubuntu bloqueada" || { bad "cerrar ubuntu"; tail /tmp/cerrar.log; }
 passwd -S ubuntu | grep -q " L " && ok "ubuntu: L (bloqueada)" || bad "ubuntu no bloqueada"
 sshd -T | grep "^allowgroups" | grep -qw ubuntu && bad "ubuntu sigue en AllowGroups" || ok "AllowGroups sin ubuntu"
+grep -q "pam_google_authenticator.so nullok" /etc/pam.d/sshd && bad "PAM conserva nullok" || ok "PAM sin nullok: TOTP obligatorio"
+mv /home/$U_ADMIN/.google_authenticator /root/ga-$NN.bak
+sleep 1; totp 123456 >/dev/null 2>&1 && bad "admin sin TOTP configurado entró (nullok)" || ok "admin sin TOTP configurado → rechazado"
+mv /root/ga-$NN.bak /home/$U_ADMIN/.google_authenticator
 N=$(awk -F: '$3>=1000 && $3<60000 && $7 ~ /sh$/' /etc/passwd | while IFS=: read u _; do passwd -S $u | grep -q " L " || echo $u; done | wc -l)
 [[ $N -le 3 ]] && ok "usuarios interactivos activos: $N (máx. 3)" || bad "$N usuarios activos"
 
