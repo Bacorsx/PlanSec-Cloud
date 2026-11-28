@@ -18,6 +18,10 @@ Genera la bóveda Obsidian `grafo/` con el mapa del proyecto PlanSec-Cloud. Uso 
 - [[verificar-secretos (sh)]]
 - [[temas]]
 
+## Lo usan
+
+- [[README (md) · generador]]
+
 ## Conceptos
 
 [[AWS Academy]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[Borrador precargado]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[TLS web→bd]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]

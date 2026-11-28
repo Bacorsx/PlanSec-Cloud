@@ -17,6 +17,7 @@ Muestra en pantalla (con hostname y fecha) la evidencia de cada control para cap
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[03-snapshots-y-evidencias (sh)]]
 

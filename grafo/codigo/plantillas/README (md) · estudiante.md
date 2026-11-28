@@ -10,8 +10,10 @@ archivo: plantillas/README.md
 
 ## Usa
 
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[pre-push]]
+- [[lambda-snapshots (py)]]
 - [[revisar-instalador (sh)]]
 - [[verificar-secretos (sh)]]
 - [[index (html)]]
@@ -19,6 +21,6 @@ archivo: plantillas/README.md
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[Paquete de evidencia]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[VPC y subredes]] · [[auditd]]
+[[Auditoría de la app]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[PDF desde los datos]] · [[Paquete de evidencia]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[VPC y subredes]] · [[auditd]]
 
 Capa: [[Arquitectura]] · documentos

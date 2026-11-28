@@ -11,6 +11,7 @@ IP fija de web-NN para que la URL no cambie entre sesiones de AWS Academy.
 - [[01-instalar-web (sh)]]
 - [[02-nat-temporal (sh)]]
 - [[03-snapshots-y-evidencias (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[README (md) · generador]]

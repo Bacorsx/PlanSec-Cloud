@@ -10,6 +10,7 @@ sg-web-NN (80/443 abiertos, 22 desde la IP admin) y sg-bd-NN (puerto BD y 22 sol
 - [[01-crear-infra (sh)]]
 - [[01-hardening (sh)]]
 - [[03-snapshots-y-evidencias (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[README (md) · generador]]

@@ -14,6 +14,7 @@ cron diario de la BD hacia /respaldos con sha256, retención y restauración pro
 - [[20-luks-respaldo (sh)]]
 - [[80-capas (sh)]]
 - [[90-todo (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[LEEME (md) · generador]]
 - [[LEEME (md) · pruebas]]
 - [[PASO-A-PASO (md)]]
@@ -25,6 +26,7 @@ cron diario de la BD hacia /respaldos con sha256, retención y restauración pro
 - [[evidencias (sh)]]
 - [[generar]]
 - [[generar_grafo (py)]]
+- [[index (html)]]
 - [[revisar-instalador (sh)]]
 - [[temas]]
 

@@ -14,6 +14,7 @@ Controlar las comunicaciones en los límites del sistema.
 
 ## Dónde aparece en el código
 
+- [[GUIA-AWS-MANUAL (md)]]
 - [[diccionario]]
 - [[generar]]
 

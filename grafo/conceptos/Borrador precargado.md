@@ -10,5 +10,6 @@ Todo lo que genera la plantilla queda marcado `_base` hasta que el estudiante lo
 - [[app (js) · informe]]
 - [[generar]]
 - [[generar_grafo (py)]]
+- [[jspdf.umd.min (js)]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

@@ -14,6 +14,7 @@ Mantener respaldos en un sitio alternativo.
 
 ## Dónde aparece en el código
 
+- [[GUIA-AWS-MANUAL (md)]]
 - [[diccionario]]
 - [[generar]]
 

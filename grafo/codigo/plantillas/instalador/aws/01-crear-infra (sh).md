@@ -17,6 +17,7 @@ Crea en AWS (receptor del despliegue) toda la red y las dos instancias del proye
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[revisar-instalador (sh)]]
 

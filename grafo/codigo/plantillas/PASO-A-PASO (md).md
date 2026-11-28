@@ -10,6 +10,7 @@ archivo: plantillas/PASO-A-PASO.md
 
 ## Usa
 
+- [[GUIA-AWS-MANUAL (md)]]
 - [[pre-push]]
 - [[01-crear-infra (sh)]]
 - [[02-nat-temporal (sh)]]
@@ -23,6 +24,7 @@ archivo: plantillas/PASO-A-PASO.md
 - [[01-hardening (sh)]]
 - [[99-cerrar-ubuntu (sh)]]
 - [[evidencias (sh)]]
+- [[config (env)]]
 - [[revisar-instalador (sh)]]
 - [[verificar-secretos (sh)]]
 - [[01-instalar-web (sh)]]
@@ -34,6 +36,7 @@ archivo: plantillas/PASO-A-PASO.md
 - [[LEEME (md) · generador]]
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[README (md) · estudiante]]
 
 ## Conceptos

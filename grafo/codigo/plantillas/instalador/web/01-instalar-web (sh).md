@@ -23,13 +23,14 @@ Despliega en web-NN la aplicación del caso y una copia del sistema de gestión 
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[01-configurar-bd (sh)]]
 - [[50-app (sh)]]
 
 ## Conceptos
 
-[[CA del proyecto]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[HTTPS]] · [[IP elástica]] · [[Pruebas P1–P13]] · [[TLS web→bd]]
+[[CA del proyecto]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[HTTPS]] · [[IP elástica]] · [[PDF desde los datos]] · [[Pruebas P1–P13]] · [[TLS web→bd]]
 
 ## Controles NIST
 

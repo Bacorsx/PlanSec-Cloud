@@ -15,6 +15,7 @@ Gestionar los autenticadores (llaves, contraseñas, secretos).
 ## Dónde aparece en el código
 
 - [[50-app (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[diccionario]]
 - [[generar]]
 - [[index (php)]]

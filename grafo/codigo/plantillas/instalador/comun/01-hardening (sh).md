@@ -17,6 +17,7 @@ Endurecimiento del SO (Unidad 2): identidades, sudoers, SSH, MFA, auditd y firew
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[30-hardening (sh)]]
 - [[80-capas (sh)]]

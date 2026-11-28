@@ -16,6 +16,7 @@ Salida TEMPORAL a Internet para la subred privada (solo para instalar paquetes e
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[01-crear-infra (sh)]]
 

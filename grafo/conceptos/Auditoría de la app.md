@@ -9,6 +9,7 @@ Tabla auditoria_app: cada acción con usuario, fecha e IP; la app no puede borra
 
 - [[01-configurar-bd (sh)]]
 - [[50-app (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[crear-usuario (php)]]

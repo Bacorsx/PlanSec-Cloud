@@ -10,6 +10,7 @@ VPC-NN 10.NN.0.0/16 con subred pública 10.NN.1.0/24 (IGW) y privada 10.NN.2.0/2
 - [[01-crear-infra (sh)]]
 - [[02-nat-temporal (sh)]]
 - [[03-snapshots-y-evidencias (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[LEEME (md) · generador]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]

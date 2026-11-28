@@ -10,9 +10,12 @@ archivo: README.md
 
 ## Usa
 
+- [[LEEME (md) · generador]]
 - [[catalogo]]
 - [[diccionario]]
 - [[generar]]
+- [[generar_grafo (py)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[crear-usuario (php)]]
 - [[nucleo (php)]]
@@ -25,6 +28,7 @@ archivo: README.md
 - [[01-crear-infra (sh)]]
 - [[02-nat-temporal (sh)]]
 - [[03-snapshots-y-evidencias (sh)]]
+- [[lambda-snapshots (py)]]
 - [[01-configurar-bd (sh)]]
 - [[02-luks-respaldos (sh)]]
 - [[03-respaldo-cron (sh)]]

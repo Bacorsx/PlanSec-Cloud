@@ -11,12 +11,17 @@ archivo: LEEME.md
 ## Usa
 
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[index (html)]]
 - [[styles (css)]]
 
+## Lo usan
+
+- [[README (md) · generador]]
+
 ## Conceptos
 
-[[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
+[[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
 
 Capa: [[Arquitectura]] · generador

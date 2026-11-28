@@ -15,6 +15,7 @@ Volumen cifrado /respaldos en bd-NN; se reabre a mano tras reiniciar el laborato
 - [[20-luks-respaldo (sh)]]
 - [[80-capas (sh)]]
 - [[90-todo (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[LEEME (md) · generador]]
 - [[LEEME (md) · pruebas]]
 - [[PASO-A-PASO (md)]]

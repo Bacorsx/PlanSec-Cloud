@@ -10,6 +10,7 @@ Certificado autofirmado en web-NN y redirección HTTP→HTTPS.
 - [[01-crear-infra (sh)]]
 - [[01-instalar-web (sh)]]
 - [[50-app (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[LEEME (md) · pruebas]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
@@ -24,6 +25,8 @@ Certificado autofirmado en web-NN y redirección HTTP→HTTPS.
 - [[generar_grafo (py)]]
 - [[index (html)]]
 - [[index (php)]]
+- [[jspdf.plugin.autotable.min (js)]]
+- [[jspdf.umd.min (js)]]
 - [[nucleo (php)]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

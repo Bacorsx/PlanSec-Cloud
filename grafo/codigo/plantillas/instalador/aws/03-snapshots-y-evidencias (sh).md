@@ -17,6 +17,7 @@ Snapshots de los volúmenes de ambas instancias + salida de evidencias de la con
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 
 ## Conceptos

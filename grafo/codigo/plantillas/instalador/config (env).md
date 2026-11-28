@@ -11,6 +11,7 @@ Configuración generada para {{ESTUDIANTE}} — NN {{NN}}. La usan todos los scr
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[PASO-A-PASO (md)]]
 - [[01-crear-infra (sh)]]
 - [[02-nat-temporal (sh)]]
 - [[03-snapshots-y-evidencias (sh)]]
@@ -29,6 +30,7 @@ Configuración generada para {{ESTUDIANTE}} — NN {{NN}}. La usan todos los scr
 - [[20-luks-respaldo (sh)]]
 - [[30-hardening (sh)]]
 - [[50-app (sh)]]
+- [[70-generador (sh)]]
 - [[80-capas (sh)]]
 
 ## Conceptos

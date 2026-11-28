@@ -12,6 +12,8 @@ archivo: plantillas/sistema/index.html
 
 - [[app (js) · informe]]
 - [[styles (css)]]
+- [[jspdf.plugin.autotable.min (js)]]
+- [[jspdf.umd.min (js)]]
 
 ## Lo usan
 
@@ -23,6 +25,6 @@ archivo: plantillas/sistema/index.html
 
 ## Conceptos
 
-[[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[HTTPS]] · [[PDF desde los datos]]
+[[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[HTTPS]] · [[PDF desde los datos]] · [[Respaldo cifrado]]
 
 Capa: [[Arquitectura]] · informe

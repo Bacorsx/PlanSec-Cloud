@@ -11,6 +11,12 @@ Genera todas las temáticas con ambos motores y verifica placeholders, sintaxis 
 ## Usa
 
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
+- [[lambda-snapshots (py)]]
+- [[99-cerrar-ubuntu (sh)]]
+- [[config (env)]]
+- [[jspdf.plugin.autotable.min (js)]]
+- [[jspdf.umd.min (js)]]
 - [[temas]]
 
 ## Lo usan
@@ -20,6 +26,6 @@ Genera todas las temáticas con ambos motores y verifica placeholders, sintaxis 
 
 ## Conceptos
 
-[[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[Patrón de negocio]] · [[Roles de la app]]
+[[Capa de enfoque]] · [[Capa de informe]] · [[Diccionario]] · [[MFA TOTP]] · [[PDF desde los datos]] · [[Patrón de negocio]] · [[Roles de la app]]
 
 Capa: [[Arquitectura]] · pruebas

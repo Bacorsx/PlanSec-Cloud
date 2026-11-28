@@ -15,6 +15,7 @@ Respaldar la información del sistema.
 ## Dónde aparece en el código
 
 - [[05-tras-reinicio (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[diccionario]]
 - [[generar]]
 

@@ -15,6 +15,7 @@ Instala TODOS los paquetes que necesita la instancia. En bd-NN ejecútalo mientr
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 
 ## Conceptos

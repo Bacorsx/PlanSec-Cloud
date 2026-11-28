@@ -11,6 +11,7 @@ Grupos y usuarios por rol, sudoers específicos, SSH sin root ni contraseña, Al
 - [[30-hardening (sh)]]
 - [[80-capas (sh)]]
 - [[99-cerrar-ubuntu (sh)]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[LEEME (md) · generador]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · generador]]

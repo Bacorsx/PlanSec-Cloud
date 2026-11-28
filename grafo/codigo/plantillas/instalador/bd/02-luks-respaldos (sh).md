@@ -17,6 +17,7 @@ Cifrado en reposo: volumen LUKS2 montado en /respaldos (destino de los respaldos
 
 - [[README (md) · generador]]
 - [[generar]]
+- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[05-tras-reinicio (sh)]]
 - [[20-luks-respaldo (sh)]]
