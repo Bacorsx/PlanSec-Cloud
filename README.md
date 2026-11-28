@@ -37,7 +37,7 @@ flowchart LR
   R --> S[Sistema de gestión<br/>index.html · app.js]
   R --> A[app-caso/ PHP]
   R --> I[instalador/ bash]
-  R --> P[PASO-A-PASO.md]
+  R --> P[PASO-A-PASO.md<br/>+ GUIA-AWS-MANUAL.md]
   S -->|git push| CF[Cloudflare Pages<br/>ti3062-NN.pages.dev]
   I -->|CloudShell / AWS CLI| AWS
   subgraph AWS[AWS · VPC-NN 10.NN.0.0/16]
@@ -46,10 +46,10 @@ flowchart LR
 ```
 
 1. **Generación** (en tu PC): `generar.py` toma el número de lista (NN), el nombre y el usuario de GitHub. Con esos datos calcula una semilla y elige una combinación del `catalogo.py`; luego rellena las plantillas.
-2. **Sistema de gestión** (estático, sin backend): reemplaza el informe tradicional. Tiene 11 módulos (resumen con indicadores automáticos, equipo y roles con responsables, planificación con cronograma, problemática y requerimientos, análisis multicloud, controles NIST SP 800-53, implementación con bitácora y capturas, validación y cierre, contenido del informe editable —portada, introducción, títulos y párrafos de cada sección, pie y referencias—, diccionario, documento). Mientras se rellena **sugiere** contenido desde el diccionario de la plantilla. Guarda en el navegador, exporta e importa JSON y **genera el PDF desde los datos** con jsPDF.
+2. **Sistema de gestión** (estático, sin backend): reemplaza el informe tradicional. Tiene 11 módulos (resumen con indicadores automáticos, equipo y roles con responsables, planificación con cronograma, problemática y requerimientos, análisis multicloud, controles NIST SP 800-53, implementación con bitácora y capturas, validación y cierre, contenido del informe editable —portada, introducción, títulos y párrafos de cada sección, pie y referencias—, diccionario, documento). Mientras se rellena **sugiere** contenido desde el diccionario de la plantilla. Guarda en el navegador (IndexedDB, con espacio para todas las capturas), exporta e importa JSON y **genera el PDF desde los datos** con jsPDF incluido en `vendor/` (no depende de la CDN).
 3. **AWS es el receptor del despliegue**: los scripts de `instalador/aws/` crean la red y las instancias. Los de `instalador/web`, `instalador/bd` y `instalador/comun` dejan cada servidor configurado y endurecido.
 4. **App del caso** (en web-NN): aplicación PHP con funciones propias de su negocio según el patrón de la temática, usuarios por rol, auditoría inmutable y un panel en vivo que consulta bd-NN por TLS verificado.
-5. **Guía**: `PASO-A-PASO.md` trae los comandos exactos con las IP, nombres de usuarios y grupos de ese estudiante.
+5. **Guía**: `PASO-A-PASO.md` trae los comandos exactos con las IP, nombres de usuarios y grupos de ese estudiante, marcando dónde se hace cada paso (consola AWS a mano, PC, web-NN, bd-NN o sistema). `GUIA-AWS-MANUAL.md` detalla la infraestructura por consola, los refuerzos opcionales (S3 por endpoint, EventBridge + Lambda) y la matriz pauta ↔ implementación.
 
 ## Plataformas compatibles
 
@@ -101,7 +101,9 @@ git remote add origin https://github.com/<usuario>/ti3062-NN.git && git push -u 
 ```
 Cloudflare → Workers & Pages → Create → Pages → Connect to Git → proyecto `ti3062-NN`, sin build, salida `/`.
 
-### 2. Crear la infraestructura (CloudShell)
+### 2. Crear la infraestructura
+
+**A mano en la consola** (vía principal): `GUIA-AWS-MANUAL.md` §2 del proyecto generado. **Por scripts** (alternativa, CloudShell):
 
 ```bash
 git clone https://github.com/<usuario>/ti3062-NN.git && cd ti3062-NN/instalador/aws
@@ -244,17 +246,18 @@ herramientas/         generar_grafo.py: mapa del proyecto (bóveda Obsidian en g
 pruebas/              Validación en WSL Ubuntu 24.04 (ver pruebas/LEEME.md)
 grafo/                Mapa del proyecto para Obsidian: abre grafo/ como bóveda; empieza por «00 Inicio» y notas/Continuar aquí
 plantillas/
-  sistema/            index.html, app.js (módulos + PDF), styles.css
+  sistema/            index.html, app.js (módulos + PDF + IndexedDB), styles.css, vendor/ (jsPDF, se copia sin renderizar)
   app-caso/publico/   index.php, api.php (en vivo), app.js, estilo.css  → webroot
   app-caso/privado/   nucleo.php, patrones.php, vista_equipo.php, crear-usuario.php → fuera del webroot
   instalador/
     config.env        Variables del estudiante
-    aws/              01-crear-infra · 02-nat-temporal · 03-snapshots-y-evidencias
+    aws/              01-crear-infra · 02-nat-temporal · 03-snapshots-y-evidencias · lambda-snapshots.py (refuerzo)
     comun/            00-paquetes · 01-hardening · evidencias · 99-cerrar-ubuntu
     web/              01-instalar-web
     bd/               01-configurar-bd · 02-luks-respaldos · 03-respaldo-cron · 04-probar-restauracion
   README.md           README del repositorio del estudiante
-  PASO-A-PASO.md      Guía personalizada
+  PASO-A-PASO.md      Guía personalizada (dónde se hace cada paso)
+  GUIA-AWS-MANUAL.md  Infraestructura por consola, refuerzos y matriz pauta ↔ implementación
 ```
 
 ## Mapa del proyecto (grafo)

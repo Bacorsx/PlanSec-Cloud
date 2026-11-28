@@ -4,13 +4,14 @@ Crea automáticamente, por estudiante, el repositorio `ti3062-NN` completo:
 
 | Parte | Qué cumple de la pauta |
 |---|---|
-| `index.html` + `app.js` + `styles.css` | Sistema web de gestión (8 módulos), indicadores automáticos, localStorage, import/export JSON, **PDF generado desde los datos** (secciones 0–7) |
+| `index.html` + `app.js` + `styles.css` | Sistema web de gestión (8 módulos), indicadores automáticos, persistencia en IndexedDB, import/export JSON, jsPDF local en `vendor/`, **PDF generado desde los datos** (secciones 0–7) |
 | `data/proyecto-NN.json` | Archivo de datos que restaura el proyecto completo (borrador precargado) |
 | `app-caso/` | App PHP con formulario + listado sobre **2 tablas relacionadas**, credenciales en `/etc/ti3062/db.ini` |
 | `instalador/aws/` | **AWS como receptor**: VPC-NN, subredes, IGW, rutas, SG exactos de la pauta, EC2 web/bd con IP fijas, NAT temporal, snapshots y evidencias |
 | `instalador/comun/` | Paquetes, hardening (grupos, sudoers, SSH, TOTP, auditd, ufw/nftables), evidencias, cierre de la cuenta ubuntu |
 | `instalador/web/`, `instalador/bd/` | Apache+PHP+TLS y copia del sistema en `/gestion`; BD con usuario de mínimo privilegio, LUKS en `/respaldos`, cron de respaldo y restauración probada |
-| `PASO-A-PASO.md` | Guía personalizada con el NN, IP, nombres y comandos exactos |
+| `PASO-A-PASO.md` | Guía personalizada con el NN, IP, nombres y comandos exactos, marcando dónde se hace cada paso |
+| `GUIA-AWS-MANUAL.md` | Infraestructura AWS por consola, refuerzos opcionales y matriz pauta ↔ implementación |
 
 ## Uso
 

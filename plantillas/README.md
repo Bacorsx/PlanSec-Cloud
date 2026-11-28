@@ -40,18 +40,20 @@ Las capas se enlazan entre sí y comparten identidad, pero no comparten código,
 
 ```
 index.html · app.js · styles.css   Sistema de gestión (Cloudflare Pages y copia en web-{{NN}}/gestion)
+vendor/                            jsPDF y jsPDF-AutoTable locales: el PDF no depende de la CDN
 data/proyecto-{{NN}}.json          Datos del proyecto (importables para restaurar todo)
 data/diccionario-{{NN}}.json       Diccionario base: controles NIST, textos sugeridos y contenido mínimo
 app-caso/publico · app-caso/privado   App PHP del caso: webroot mínimo y lógica fuera del webroot
-instalador/aws/                    Creación de VPC, SG, EC2, NAT temporal y snapshots (AWS CLI/CloudShell)
+instalador/aws/                    Alternativa por scripts (VPC, SG, EC2, NAT, snapshots) y lambda-snapshots.py (refuerzo opcional)
 instalador/comun/ web/ bd/         Paquetes, hardening, MFA, auditd, firewall, BD, LUKS, respaldo
-PASO-A-PASO.md                     Guía completa de la actividad
+PASO-A-PASO.md                     Guía completa: qué se hace a mano, en tu PC, en web-{{NN}}, en bd-{{NN}} y en el sistema
+GUIA-AWS-MANUAL.md                 Infraestructura AWS por consola, refuerzos opcionales y matriz pauta ↔ implementación
 ```
 
 ## Instrucciones de uso
 
 1. Abrir https://ti3062-{{NN}}.pages.dev. Al primer ingreso carga `data/proyecto-{{NN}}.json`.
-2. Los cambios se guardan automáticamente en el navegador (localStorage).
+2. Los cambios se guardan automáticamente en el navegador (IndexedDB, con espacio para todas las capturas; el chip superior muestra el tamaño).
 3. **Documento y datos → Exportar JSON** y reemplazar `data/proyecto-{{NN}}.json` en el repositorio para versionar los datos.
 4. **Importar JSON** o **Restaurar desde el repositorio** restaura el proyecto completo.
 5. **Generar PDF** construye el documento técnico (secciones 0 a 7) a partir de los datos actuales.

@@ -520,8 +520,11 @@ def generar(nn, nombre, github, salida, semilla="", tema=None, motor=None, inici
             rel = f.relative_to(PLANT / carpeta)
             out = destino / dest / rel
             out.parent.mkdir(parents=True, exist_ok=True)
+            if "vendor" in rel.parts:   # bibliotecas de terceros (jsPDF): se copian tal cual, sin pasar por render()
+                shutil.copyfile(f, out)
+                continue
             out.write_text(render(f.read_text(encoding="utf-8"), ctx, str(f)), encoding="utf-8", newline="\n")
-    for doc in ("README.md", "PASO-A-PASO.md"):
+    for doc in ("README.md", "PASO-A-PASO.md", "GUIA-AWS-MANUAL.md"):
         (destino / doc).write_text(render((PLANT / doc).read_text(encoding="utf-8"), ctx, doc), encoding="utf-8", newline="\n")
 
     pools = {}

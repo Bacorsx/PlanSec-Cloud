@@ -22,7 +22,7 @@
 ```mermaid
 flowchart LR
   PC[Tu PC] -- git push --> GH[GitHub ti3062-{{NN}}] -- deploy --> CF[Cloudflare Pages<br/>ti3062-{{NN}}.pages.dev]
-  PC -- CloudShell / AWS CLI --> AWS
+  PC -- Consola AWS a mano --> AWS
   subgraph AWS[AWS · VPC-{{NN}}]
     W[web-{{NN}}<br/>app + /gestion] -- {{DBPORT}} --> B[(bd-{{NN}}<br/>{{MOTOR_NOMBRE}} + LUKS)]
   end
@@ -30,6 +30,20 @@ flowchart LR
 ```
 
 ---
+
+## Dónde se hace cada cosa
+
+Cada fase indica **dónde** se trabaja: 🖐 **Consola AWS (a mano)** · 💻 **Tu PC** · 🖥 **web-{{NN}}** (por SSH) · 🗄 **bd-{{NN}}** (por SSH vía web) · 🌐 **Sistema** (navegador, `ti3062-{{NN}}.pages.dev`).
+
+| Destino | Qué llega | Cómo |
+|---|---|---|
+| GitHub + Cloudflare Pages | El repositorio completo **sin** secretos | 💻 `git push` (el hook revisa secretos) |
+| web-{{NN}} | El repositorio completo: `app-caso/`, sistema (`index.html`, `app.js`, `vendor/`, `data/`) e `instalador/` con `llaves/*.pub` | 🖥 `git clone` desde la instancia (el repo es público) |
+| bd-{{NN}} | **Solo `instalador/`** (scripts, `config.env`, `esquema`, `llaves/*.pub`): la base no necesita la app ni el sistema | 💻 `scp -r` vía web (bd no tiene Internet) |
+| Nunca a instancias ni al repo | `.pem`, llaves privadas, secreto/QR/códigos TOTP, clave de `app_{{NN}}`, `db.ini`, `evidencia-*.json`, credenciales de prueba | — |
+| Solo a mano en la consola AWS | VPC, subredes, IGW, tablas de rutas, Security Groups, llave inicial, las 2 EC2 (IP fija, hostname, disco de 2 GiB), IP elástica, NAT temporal y su eliminación, snapshots/AMI, captura de CloudTrail y refuerzos opcionales (S3, EventBridge, Lambda) | 🖐 [GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md) |
+
+**Orden que no se puede alterar:** repo y Pages publicados → llaves `.pub` en el repo → infraestructura → paquetes en bd con la NAT → **eliminar la NAT** → BD → app en web → hardening y MFA (después de instalar) → LUKS, respaldo y snapshots → pruebas → PDF. Al cerrar cada fase: *Exportar JSON* → `data/proyecto-{{NN}}.json` → commit.
 
 ## Arquitectura: una aplicación, dos capas
 
@@ -42,7 +56,7 @@ La pauta exige que el sistema de gestión (Cloudflare Pages) y la app del caso (
 
 Comparten nombre, colores y navegación (cada una enlaza a la otra), pero **no** comparten código, sesión ni base de datos. La evidencia pasa de la capa de enfoque a la de informe con un paquete exportado: *Exportar evidencia* en la app → *Importar evidencia de la app* en el sistema.
 
-## Fase 0 · Repositorio y publicación (día 1)
+## Fase 0 · 💻 Repositorio y publicación (día 1)
 
 1. Crea en GitHub el repositorio **público** `ti3062-{{NN}}` (vacío, sin README).
 2. En la carpeta generada:
@@ -63,7 +77,7 @@ Comparten nombre, colores y navegación (cada una enlaza a la otra), pero **no**
 
 > 📌 **Commits**: la pauta pide ≥15 commits en ≥3 días distintos. Haz un commit real al terminar cada fase (al final hay un plan sugerido). No reescribas fechas.
 
-## Fase 1 · Análisis y diseño en el sistema (H1 · criterios 4.1.1–4.1.3)
+## Fase 1 · 🌐 Análisis y diseño en el sistema (H1 · criterios 4.1.1–4.1.3)
 
 En el sistema, revisa y **reescribe con tus palabras** lo que viene precargado:
 
@@ -77,28 +91,29 @@ En el sistema, revisa y **reescribe con tus palabras** lo que viene precargado:
 - **Controles NIST**: revisa riesgo, punto de aplicación, capa y requerimiento; completa “impacto esperado”.
 - Exporta el JSON → reemplaza `data/proyecto-{{NN}}.json` → commit `Análisis del problema y requerimientos`.
 
-## Fase 2 · Infraestructura en AWS (receptor del despliegue)
+## Fase 2 · 🖐 Infraestructura en AWS (a mano en la consola)
 
-1. Inicia el laboratorio de **AWS Academy** y abre la consola (región **us-east-1**) → **CloudShell**.
-   > Alternativa: AWS CLI en tu PC copiando las credenciales de *AWS Details* en `~/.aws/credentials`.
-2. Averigua tu IP pública (https://checkip.amazonaws.com) **desde tu PC**, no desde CloudShell.
-3. En CloudShell:
-   ```bash
-   git clone https://github.com/{{GITHUB}}/ti3062-{{NN}}.git && cd ti3062-{{NN}}
-   bash instalador/revisar-instalador.sh        # integridad (manifiesto), sintaxis, permisos y reglas que se aplicarán
-   cd instalador/aws
-   bash 01-crear-infra.sh <TU_IP_PUBLICA>
-   bash 02-nat-temporal.sh crear        # salida temporal para instalar paquetes en bd-{{NN}}
-   ```
-4. Descarga `llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → *Download file*, ruta `ti3062-{{NN}}/instalador/aws/llave-ti3062-{{NN}}.pem`) y guárdala en `~/.ssh/` de tu PC. **No la subas a GitHub.**
-5. Captura la consola: mapa de recursos de la VPC, subredes, tablas de rutas, SG e instancias → bitácora.
-6. Abre **CloudTrail** en la consola y captura el `AccessDeniedException`: es la evidencia del hallazgo precargado **HZ-01** (sin auditoría centralizada → control compensatorio en el SO).
+1. Inicia el laboratorio de **AWS Academy** → consola en **us-east-1**. Averigua tu IP pública **desde tu PC** (https://checkip.amazonaws.com).
+2. Sigue [GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md) §2.1–2.10: `VPC-{{NN}}`, subredes en `{{ZONA}}`, `IGW-{{NN}}`, `rt-publica-{{NN}}` / `rt-privada-{{NN}}`, `sg-web-{{NN}}` / `sg-bd-{{NN}}`, llave `llave-ti3062-{{NN}}` (ED25519), `web-{{NN}}` (10.{{NNIP}}.1.10) y `bd-{{NN}}` (10.{{NNIP}}.2.10 + disco de 2 GiB) con **Ubuntu Server 24.04** y el hostname en *User data*, IP elástica para web y **NAT temporal**.
+3. Guarda la `.pem` en `~/.ssh/` de tu PC. **Nunca** en el repositorio.
+4. 📸 Mapa de recursos de la VPC, subredes, tablas de rutas, SG e instancias → bitácora (con fecha real).
+5. Abre **CloudTrail** y captura el `AccessDeniedException`: evidencia del hallazgo **HZ-01** (sin auditoría centralizada → control compensatorio en el SO).
 
-> ⚠ Si lanzas las instancias desde la consola, elige **Ubuntu Server 24.04 LTS** en la lista de AMI. El ícono *Ubuntu* de Inicio rápido puede traer 26.04, que usa `sudo-rs` (no acepta las directivas de registro de sudo de los scripts). `01-crear-infra.sh` ya fija 24.04.
+> ⚠ Elige **Ubuntu Server 24.04 LTS**: el ícono *Ubuntu* de Inicio rápido puede traer 26.04, que usa `sudo-rs` y rompe las reglas de sudo de los scripts.
 
-> Si prefieres la consola web, sigue la guía de pulentoski *Cloud/AWS/VPC con subred pública y subred privada en AWS* con tus valores NN. El resultado debe ser idéntico al de la tabla de tu perfil.
+<details><summary>Alternativa: crear todo con scripts desde CloudShell</summary>
 
-## Fase 3 · Acceso SSH desde tu PC
+```bash
+git clone https://github.com/{{GITHUB}}/ti3062-{{NN}}.git && cd ti3062-{{NN}}
+bash instalador/revisar-instalador.sh
+cd instalador/aws
+bash 01-crear-infra.sh <TU_IP_PUBLICA>
+bash 02-nat-temporal.sh crear
+```
+Descarga `instalador/aws/llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → *Download file*). Con esta vía, en las Fases 4 y 7 usa `02-nat-temporal.sh eliminar` y `03-snapshots-y-evidencias.sh`; si creaste la infraestructura a mano, esos dos scripts **no sirven** (leen `infra-{{NN}}.env`) y se usan los pasos §2.10 y §2.11 de la guía.
+</details>
+
+## Fase 3 · 💻 Acceso SSH desde tu PC
 
 1. Crea las llaves ED25519 de tus 3 usuarios (PowerShell o bash):
    ```bash
@@ -106,8 +121,8 @@ En el sistema, revisa y **reescribe con tus palabras** lo que viene precargado:
    ssh-keygen -t ed25519 -f ~/.ssh/{{U_DEV}}   -C "{{U_DEV}}"
    ssh-keygen -t ed25519 -f ~/.ssh/{{U_AUDIT}} -C "{{U_AUDIT}}"
    ```
-   Copia **solo** los `.pub` a `instalador/llaves/` y haz commit (`Llaves públicas de usuarios`).
-2. Agrega a `~/.ssh/config` (reemplaza la IP pública de web-{{NN}} que mostró el script):
+   Copia **solo** los `.pub` a `instalador/llaves/`, haz commit (`Llaves públicas de usuarios`) y **push**: web-{{NN}} los recibe con el `git clone` de la Fase 5 y bd-{{NN}} con el `scp` de la Fase 4.
+2. Agrega a `~/.ssh/config` (reemplaza `<IP_PUBLICA_WEB>` por la **IP elástica** de web-{{NN}}):
    ```
    Host web-{{NN}}
        HostName <IP_PUBLICA_WEB>
@@ -121,17 +136,18 @@ En el sistema, revisa y **reescribe con tus palabras** lo que viene precargado:
    ```
 3. Prueba: `ssh web-{{NN}}` y `ssh bd-{{NN}}` (bd se alcanza a través de web, que actúa de bastión).
 
-## Fase 4 · Base de datos en bd-{{NN}}
+## Fase 4 · 💻 → 🗄 Base de datos en bd-{{NN}} (+ 🖐 retirar la NAT)
 
 ```bash
-# Desde tu PC: copiar el repositorio a bd (no tiene Internet)
-scp -r ti3062-{{NN}} bd-{{NN}}:~
+# 💻 Desde tu PC: bd no tiene Internet, se le copia SOLO el instalador (con las llaves .pub ya agregadas)
+ssh bd-{{NN}} mkdir -p ti3062-{{NN}}
+scp -r ti3062-{{NN}}/instalador bd-{{NN}}:~/ti3062-{{NN}}/
 ssh bd-{{NN}}
 cd ~/ti3062-{{NN}}/instalador
 bash revisar-instalador.sh                  # antes de instalar en esta instancia
 sudo bash comun/00-paquetes.sh bd          # mientras existe la NAT temporal
 ```
-Luego, en **CloudShell**: `bash 02-nat-temporal.sh eliminar` → captura la tabla de rutas sin `0.0.0.0/0`.
+Luego, 🖐 **en la consola**, retira la salida ([GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md) §2.10: quitar la ruta `0.0.0.0/0` de `rt-privada-{{NN}}`, eliminar la NAT y liberar su IP elástica) → 📸 tabla de rutas solo con `local` y `ping`/`curl` fallando en bd (P4).
 
 ```bash
 sudo bash bd/01-configurar-bd.sh            # CA del proyecto + TLS obligatorio, 4 tablas, app_{{NN}} sin DELETE
@@ -140,7 +156,7 @@ sudo cat /root/.ti3062-ca-bd.b64            # certificado de la CA en una línea
 ```
 📸 Captura la salida de *Evidencia*: GRANTs sin ALL ni DELETE, `auditoria_app` solo INSERT/SELECT y TLS activo (`require_secure_transport` / `ssl = on`).
 
-## Fase 5 · Aplicación del caso en web-{{NN}}
+## Fase 5 · 🖥 Aplicación del caso en web-{{NN}} (+ 🌐 prueba en el navegador)
 
 ```bash
 ssh web-{{NN}}
@@ -160,7 +176,7 @@ El script prueba la conexión y debe mostrar `Conexión OK … TLSv1.3 … certi
 
 También queda una copia del sistema de gestión en `https://<IP_ELASTICA_WEB>/gestion/`.
 
-## Fase 6 · Endurecimiento del SO (ambas instancias)
+## Fase 6 · 🖥 🗄 Endurecimiento del SO (ambas instancias)
 
 > Mantén **dos** sesiones abiertas: si algo falla, corriges desde la otra.
 
@@ -168,7 +184,7 @@ También queda una copia del sistema de gestión en `https://<IP_ELASTICA_WEB>/g
 # web-{{NN}}
 cd ~/ti3062-{{NN}}/instalador && git pull
 sudo bash comun/01-hardening.sh web <TU_IP_PUBLICA>
-# bd-{{NN}}  (los .pub ya viajaron con el scp de la Fase 4)
+# bd-{{NN}}  (los .pub viajaron con el scp de la Fase 4; si los agregaste después, repite ese scp)
 sudo bash comun/01-hardening.sh bd
 ```
 El script pide la contraseña de sudo de cada usuario y aplica: grupos y usuarios, `/srv/areas` (2770/2750), sudoers por rol, `sshd_config.d/10-ti3062.conf`, PAM TOTP, auditd y {{FIREWALL}}.
@@ -190,17 +206,17 @@ Evidencias rápidas: `sudo bash comun/evidencias.sh identidad|sudo|ssh|mfa|audit
 
 > **Si quedas fuera** (TOTP perdido o SSH mal configurado): AWS Academy no permite consola serial, así que se rescata el disco. Detén la instancia → *Volumes* → desconecta su disco raíz → lanza una Ubuntu temporal **en la misma zona** con la llave `.pem` → **ya encendida**, adjunta el disco → en ella: `sudo mount /dev/nvme1n1p1 /mnt` (revisa el nombre con `lsblk`), `sudo mv /mnt/etc/ssh/sshd_config.d/10-ti3062.conf{,.bak}` y `sudo cp /mnt/etc/pam.d/sshd.bak-ti3062 /mnt/etc/pam.d/sshd`, `sudo umount /mnt` → desconecta, vuelve a adjuntarlo a tu instancia como `/dev/sda1` → enciende, entra como `{{U_ADMIN}}` solo con llave y vuelve a ejecutar `01-hardening.sh`. Termina la instancia temporal. Documenta el incidente como hallazgo.
 
-## Fase 7 · Cifrado, respaldo y disponibilidad (bd-{{NN}})
+## Fase 7 · 🗄 Cifrado y respaldo (bd-{{NN}}) + 🖐 snapshots
 
 ```bash
 sudo bash bd/02-luks-respaldos.sh           # LUKS2 sobre el disco extra de 2 GB → /respaldos
 sudo bash bd/03-respaldo-cron.sh            # cron {{CRON}} + primer respaldo
 sudo bash bd/04-probar-restauracion.sh      # restauración probada (captura obligatoria)
 ```
-En CloudShell: `bash 03-snapshots-y-evidencias.sh` (snapshots de ambas instancias, una AMI de cada una ya endurecida para recuperarla en minutos, y tablas de evidencia).
+🖐 En la consola: snapshots de **todos** los volúmenes de ambas instancias (incluido el de 2 GiB) y, como refuerzo, una AMI de cada una ya endurecida ([GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md) §2.11). Opcional: snapshots diarios automáticos con EventBridge + Lambda (§3.2).
 Justifica la zona `{{ZONA}}` en *Análisis cloud → Selección*.
 
-## Fase 8 · Validación (H3 · criterio 4.1.5)
+## Fase 8 · 💻 🖥 🗄 🌐 Validación (H3 · criterio 4.1.5)
 
 Los comandos de **P1–P13** ya están en el módulo *Validación* (P1–P8 de la pauta + P9–P13 de la aplicación web). Para cada prueba: ejecútala, escribe el **resultado obtenido**, marca Aprobada/Fallida y sube la captura (hostname visible).
 
@@ -226,7 +242,7 @@ Los comandos de **P1–P13** ya están en el módulo *Validación* (P1–P8 de l
 
 Registra **hallazgos** (falla, desviación, comportamiento esperado o riesgo) vinculados a RF/RNF y control NIST. Una prueba fallida bien documentada con su corrección no resta.
 
-## Fase 9 · Evaluación final y PDF (criterio 4.1.6)
+## Fase 9 · 🌐 Evaluación final y PDF (criterio 4.1.6)
 
 1. Completa CIA (impacto operativo), riesgos residuales (≥3, con impacto), Gobierno TI y mejoras (≥3, con control NIST y hallazgo de origen).
 2. Cambia el estado de tareas y controles a *Completada/Implementado* según corresponda: el panel recalcula el avance.
@@ -237,7 +253,7 @@ Registra **hallazgos** (falla, desviación, comportamiento esperado o riesgo) vi
 
 - [ ] Iniciar el laboratorio AWS ≥ 30 min antes; instancias **running**.
 - [ ] web-{{NN}} usa IP elástica: no cambia al reiniciar el laboratorio (si la liberaste, actualiza `~/.ssh/config`, el README y *Implementación → URL de la app*).
-- [ ] Si cambió **tu** IP: en CloudShell `aws ec2 authorize-security-group-ingress --group-id <sg-web> --protocol tcp --port 22 --cidr <NUEVA_IP>/32` (y elimina la anterior); en web vuelve a ejecutar `sudo bash comun/01-hardening.sh web <NUEVA_IP>` (reescribe la regla SSH de {{FIREWALL}}). Hazlo **antes** de perder la sesión.
+- [ ] Si cambió **tu** IP: 🖐 en *Security Groups → sg-web-{{NN}} → Editar reglas de entrada* cambia el origen de SSH a `<NUEVA_IP>/32` (o en CloudShell `aws ec2 authorize-security-group-ingress --group-id <sg-web> --protocol tcp --port 22 --cidr <NUEVA_IP>/32` y elimina la anterior); en web vuelve a ejecutar `sudo bash comun/01-hardening.sh web <NUEVA_IP>` (reescribe la regla SSH de {{FIREWALL}}). Hazlo **antes** de perder la sesión.
 - [ ] Tras reiniciar el laboratorio, en bd-{{NN}}: `sudo bash bd/05-tras-reinicio.sh` (abre LUKS con tu frase, monta `/respaldos`, revisa el cron y ejecuta un respaldo si el último tiene más de 24 h). Al entrar por SSH verás un aviso si el volumen sigue cerrado. Copia el resumen que imprime a la bitácora (Área *Respaldo*).
 - [ ] Practica: modificar un dato en el sistema y regenerar el PDF; ejecutar cualquier prueba P1–P13 en vivo; mostrar el panel en vivo de la app (canal TLS web → bd).
 - [ ] Verifica que ninguna captura muestre llaves privadas, secreto/QR TOTP o códigos de emergencia.
