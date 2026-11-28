@@ -25,6 +25,6 @@ Pruebas de: verificar-secretos + pre-push, revisar-instalador y 05-tras-reinicio
 
 ## Conceptos
 
-[[Endurecimiento del SO]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[Respaldo cifrado]] · [[Revisión de secretos]]
+[[Capa de enfoque]] · [[Endurecimiento del SO]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[Respaldo cifrado]] · [[Revisión de secretos]]
 
 Capa: [[Arquitectura]] · pruebas

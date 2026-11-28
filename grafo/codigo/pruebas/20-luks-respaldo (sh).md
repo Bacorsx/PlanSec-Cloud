@@ -22,6 +22,6 @@ LUKS en /respaldos, cron de respaldo, restauración probada y P8
 
 ## Conceptos
 
-[[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]]
+[[Capa de enfoque]] · [[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]]
 
 Capa: [[Arquitectura]] · pruebas

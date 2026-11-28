@@ -1,6 +1,6 @@
 # Guía de cumplimiento y despliegue manual en AWS — TI3062 · NN {{NN}}
 
-Este documento contrasta la **pauta de la Evaluación 4** con `PASO-A-PASO.md` y detalla la Fase 2 como **procedimiento manual en la consola de AWS** (la vía por scripts, `instalador/aws/01-crear-infra.sh`, queda como alternativa). Todo lo que pasa *dentro* de las instancias (BD, app, hardening, LUKS, respaldos) sigue igual con los scripts de `instalador/comun`, `bd` y `web`.
+Este documento contrasta la **pauta de la Evaluación 4** con `PASO-A-PASO.md` y detalla la Fase 2 como **procedimiento manual en la consola de AWS** (la vía por scripts, `app-aws/instalador/aws/01-crear-infra.sh`, queda como alternativa). Todo lo que pasa *dentro* de las instancias (BD, app, hardening, LUKS, respaldos) sigue igual con los scripts de `app-aws/instalador/comun`, `bd` y `web`.
 
 > Regla de la pauta: **lo que no esté evidenciado se considera no realizado.** Cada paso de consola termina con su captura (📸) y una fila en la *Bitácora* del sistema con fecha real, responsable y referencia a tarea o control.
 
@@ -27,7 +27,7 @@ Este documento contrasta la **pauta de la Evaluación 4** con `PASO-A-PASO.md` y
 | 5 | Día 3 | Dentro de web-{{NN}}: app {{APP_CASO}} (`web/01-instalar-web.sh`) | Necesita la BD lista y el repo publicado |
 | 6 | Día 3 | Hardening + MFA en ambas, luego `99-cerrar-ubuntu.sh` | Va **después** de instalar: si se endurece antes, se complica instalar |
 | 7 | Día 3–4 | LUKS, cron de respaldo, restauración probada; **snapshots manuales** | Los snapshots se toman con todo ya configurado |
-| 8 | Día 4 | Pruebas P1–P8 (+P9–P13), hallazgos, importar evidencia de la app | Solo se puede probar lo que ya existe |
+| 8 | Día 4 | Pruebas P1–P8 (+P9–P13), hallazgos, leer la evidencia de la app desde el gestor (en vivo) | Solo se puede probar lo que ya existe |
 | 9 | Día 4 | CIA, riesgos, Gobierno TI, mejoras → Exportar JSON → commit → PDF | El PDF debe reflejar la evidencia real |
 
 Cada fila termina con **commit** (*Exportar JSON* → reemplazar `data/proyecto-{{NN}}.json` → `git commit`). Así se llega a ≥15 commits en ≥3 días sin forzar nada.
@@ -144,7 +144,7 @@ Opcional (refuerzo de disponibilidad): *Instances* → instancia → *Actions* �
 ### 2.12 Hallazgo HZ-01 (CloudTrail)
 Abre **CloudTrail** en la consola → 📸 el `AccessDeniedException`. Es la evidencia del hallazgo precargado (sin auditoría centralizada → control compensatorio auditd).
 
-> Los scripts `instalador/aws/02-nat-temporal.sh` y `03-snapshots-y-evidencias.sh` leen `instalador/aws/infra-{{NN}}.env`, que solo crea `01-crear-infra.sh`. Si haces todo a mano, usa los pasos 2.10 y 2.11 de esta guía en vez de esos scripts.
+> Los scripts `app-aws/instalador/aws/02-nat-temporal.sh` y `03-snapshots-y-evidencias.sh` leen `app-aws/instalador/aws/infra-{{NN}}.env`, que solo crea `01-crear-infra.sh`. Si haces todo a mano, usa los pasos 2.10 y 2.11 de esta guía en vez de esos scripts.
 
 ---
 
@@ -176,7 +176,7 @@ La pauta **no los pide** y uno de ellos la contradice:
 > En la defensa explica: la ruta del endpoint apunta a la **lista de prefijos de S3** dentro de la red de AWS, no a Internet. Por eso P4 sigue fallando. Registra en la bitácora: control SC-7 (límite), CP-9 (respaldo), SC-28 (cifrado en S3).
 
 ### 3.2 Refuerzo: snapshots diarios con EventBridge + Lambda (patrón EVA3-4)
-Código listo en [`instalador/aws/lambda-snapshots.py`](instalador/aws/lambda-snapshots.py): toma snapshots de todos los discos de `web-{{NN}}` y `bd-{{NN}}` y borra solo los suyos con más de {{RETENCION}} días (los manuales de la evidencia no se tocan).
+Código listo en [`app-aws/instalador/aws/lambda-snapshots.py`](app-aws/instalador/aws/lambda-snapshots.py): toma snapshots de todos los discos de `web-{{NN}}` y `bd-{{NN}}` y borra solo los suyos con más de {{RETENCION}} días (los manuales de la evidencia no se tocan).
 1. **Lambda → Crear función** `snapshots-ti3062-{{NN}}` · Python 3.12 · *Usar un rol existente* → **`LabRole`** · pegar el código · *Implementar*.
 2. *Configuración → Variables de entorno*: `NN={{NN}}`, `RETENCION_DIAS={{RETENCION}}` · *Configuración general → Tiempo de espera*: 1 min.
 3. **Probar** con un evento vacío `{}` → 📸 la respuesta con los `snap-…` creados y el registro en CloudWatch Logs.

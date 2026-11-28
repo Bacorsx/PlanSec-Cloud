@@ -18,11 +18,12 @@ Configura el motor de BD en bd-NN: - escucha solo en la IP privada y exige TLS (
 - [[README (md) · generador]]
 - [[generar]]
 - [[PASO-A-PASO (md)]]
+- [[README-APP (md)]]
 - [[50-app (sh)]]
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[CA del proyecto]] · [[Roles de la app]] · [[TLS web→bd]]
+[[Auditoría de la app]] · [[CA del proyecto]] · [[Roles de la app]] · [[TLS web→bd]] · [[Token del gestor]]
 
 ## Controles NIST
 

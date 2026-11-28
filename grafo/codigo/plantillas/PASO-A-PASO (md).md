@@ -11,6 +11,7 @@ archivo: plantillas/PASO-A-PASO.md
 ## Usa
 
 - [[GUIA-AWS-MANUAL (md)]]
+- [[api-gestor (php)]]
 - [[pre-push]]
 - [[01-crear-infra (sh)]]
 - [[02-nat-temporal (sh)]]
@@ -28,8 +29,6 @@ archivo: plantillas/PASO-A-PASO.md
 - [[revisar-instalador (sh)]]
 - [[verificar-secretos (sh)]]
 - [[01-instalar-web (sh)]]
-- [[index (html)]]
-- [[styles (css)]]
 
 ## Lo usan
 
@@ -37,11 +36,12 @@ archivo: plantillas/PASO-A-PASO.md
 - [[README (md) · generador]]
 - [[generar]]
 - [[GUIA-AWS-MANUAL (md)]]
+- [[README-APP (md)]]
 - [[README (md) · estudiante]]
 
 ## Conceptos
 
-[[AWS Academy]] · [[Auditoría de la app]] · [[CA del proyecto]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[Paquete de evidencia]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[TLS web→bd]] · [[VPC y subredes]] · [[auditd]]
+[[AWS Academy]] · [[Auditoría de la app]] · [[CA del proyecto]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[TLS web→bd]] · [[Token del gestor]] · [[VPC y subredes]] · [[auditd]]
 
 ## Controles NIST
 

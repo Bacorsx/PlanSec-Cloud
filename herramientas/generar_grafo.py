@@ -26,8 +26,8 @@ EXCLUIR = ("grafo/", ".git/", "__pycache__/", "salida/")
 
 # capa (tag) según la ruta, y su color en el grafo
 CAPAS = [
-    ("plantillas/app-caso/", "enfoque", "Capa de enfoque (app del caso, web-NN)", 0x16A3B8),
-    ("plantillas/sistema/", "informe", "Capa de informe (sistema de gestión, Cloudflare)", 0xE08A3C),
+    ("plantillas/app-caso/", "enfoque", "App del caso (app-aws/, web-NN)", 0x16A3B8),
+    ("plantillas/sistema/", "informe", "Gestor del proyecto (gestor/, Cloudflare)", 0xE08A3C),
     ("plantillas/instalador/", "instalador", "Instalador (AWS y servidores)", 0x2F9E57),
     ("plantillas/githooks/", "instalador", "", 0x2F9E57),
     ("pruebas/", "pruebas", "Pruebas en WSL", 0x9A9A9A),
@@ -38,9 +38,10 @@ CAPAS = [
 COLOR_CONCEPTO, COLOR_NIST, COLOR_MAPA = 0xD4B106, 0xC0392B, 0xFFFFFF
 
 CONCEPTOS = {
-    "Capa de enfoque": ("La aplicación del negocio (PHP) que corre en web-NN: usuarios por rol, reglas, reportes y auditoría. Distinta del sistema de gestión, como exige la pauta.", r"app-caso|capa de enfoque"),
-    "Capa de informe": ("El sistema de gestión (estático) que planifica, documenta y genera el PDF; se publica en Cloudflare Pages y en /gestion.", r"plantillas/sistema|capa de informe|sistema de gesti[oó]n"),
-    "Paquete de evidencia": ("JSON que la capa de enfoque exporta (admin/auditor) con datos medidos y que la capa de informe importa sin sobrescribir.", r"evidencia_app|exportar[_ ]evidencia|importarEvidencia|evidencia-ti3062"),
+    "Capa de enfoque": ("La app del caso (carpeta app-aws/ del repositorio): aplicación PHP del negocio en web-NN con usuarios por rol, reglas, reportes y auditoría. Es otra aplicación, distinta del gestor, como exige la pauta.", r"app-caso|app-aws|capa de enfoque"),
+    "Capa de informe": ("El gestor del proyecto (carpeta gestor/ del repositorio): aplicación estática que planifica, documenta y genera el PDF; se publica en Cloudflare Pages y lee la app en vivo.", r"plantillas/sistema|gestor/|capa de informe|sistema de gesti[oó]n"),
+    "Paquete de evidencia": ("JSON con datos medidos que la app entrega por api-gestor.php y que el gestor aplica sin sobrescribir.", r"evidencia_app|aplicarEvidencia|evidencia-ti3062"),
+    "Token del gestor": ("Token de solo lectura (tg_…) que crea el administrador de la app; la BD guarda solo su hash, CORS limita el origen y cada lectura se audita.", r"token_valido|token_crear|tokens_gestor|api-gestor|leerApp"),
     "Borrador precargado": ("Todo lo que genera la plantilla queda marcado `_base` hasta que el estudiante lo revisa contra su evidencia real.", r"_base"),
     "Diccionario": ("Fuente única de controles NIST, textos base, hallazgos, glosario y contenido mínimo; se publica por plantilla como data/diccionario-NN.json.", r"diccionario"),
     "Patrón de negocio": ("Define las funciones de la app según la temática: inventario, reservas, préstamos, órdenes o membresías.", r"\bpatron\b|PATRON\(\)|RF_PATRON"),
@@ -75,19 +76,19 @@ MAPAS = {
     "Flujo": """# Flujo: del generador a la defensa
 
 1. [[generar]] lee [[catalogo]], [[temas]] y [[diccionario]] y elige la variante del estudiante ([[Variabilidad por estudiante]]).
-2. Escribe el repositorio `ti3062-NN`: la [[Capa de informe]] en la raíz, la [[Capa de enfoque]] en `app-caso/`, el instalador y `data/` (proyecto + diccionario).
+2. Escribe el repositorio `ti3062-NN`: dos aplicaciones separadas: la [[Capa de informe]] (gestor) en `gestor/` y la [[Capa de enfoque]] (app de AWS) en `app-aws/` con su instalador, más `data/` (proyecto + diccionario).
 3. El repositorio se publica en GitHub ([[Revisión de secretos]] antes de cada push) y la capa de informe en [[Cloudflare Pages]].
 4. En AWS ([[AWS Academy]]): [[revisar-instalador (sh)]] → [[01-crear-infra (sh)]] ([[VPC y subredes]], [[Security Groups]], [[IP elástica]]) → [[02-nat-temporal (sh)]].
 5. bd-NN: [[00-paquetes (sh)]] → [[01-configurar-bd (sh)]] ([[TLS web→bd]], [[CA del proyecto]]) → [[02-luks-respaldos (sh)]] ([[LUKS]]) → [[03-respaldo-cron (sh)]] → [[04-probar-restauracion (sh)]].
 6. web-NN: [[01-instalar-web (sh)]] ([[HTTPS]], primer administrador) → [[01-hardening (sh)]] ([[Endurecimiento del SO]], [[MFA TOTP]], [[auditd]], [[Firewall de host]]).
-7. La app ([[Capa de enfoque]]) exporta el [[Paquete de evidencia]]; el sistema ([[Capa de informe]]) lo importa, se revisan los [[Borrador precargado|borradores]] y se genera el PDF ([[PDF desde los datos]]).
+7. El administrador de la app crea un [[Token del gestor]]; el gestor ([[Capa de informe]]) lee en vivo el [[Paquete de evidencia]] de la app ([[Capa de enfoque]]) por `api-gestor.php`, se revisan los [[Borrador precargado|borradores]] y se genera el PDF ([[PDF desde los datos]]).
 8. Tras cada reinicio del laboratorio: [[05-tras-reinicio (sh)]].
 
 Ver [[Arquitectura]] · [[Instalación]] · [[Pruebas]]""",
     "Arquitectura": """# Arquitectura (colores del grafo)
 
 - **Generador (azul)**: [[generar]], [[catalogo]], [[temas]], [[diccionario]].
-- **Capa de enfoque (turquesa)**: webroot [[index (php)]], [[api (php)]], [[app (js) · enfoque]], [[estilo (css)]]; fuera del webroot [[nucleo (php)]], [[patrones (php)]], [[evidencia (php)]], [[vista_equipo (php)]], [[crear-usuario (php)]].
+- **Capa de enfoque (turquesa)**: webroot [[index (php)]], [[api (php)]], [[api-gestor (php)]], [[app (js) · enfoque]], [[estilo (css)]]; fuera del webroot [[nucleo (php)]], [[patrones (php)]], [[evidencia (php)]], [[vista_equipo (php)]], [[crear-usuario (php)]].
 - **Capa de informe (naranjo)**: [[index (html)]], [[app (js) · informe]], [[styles (css)]].
 - **Instalador (verde)**: scripts de AWS, bd, web y comunes; [[revisar-instalador (sh)]], [[verificar-secretos (sh)]], [[pre-push]].
 - **Documentos (lila)**: [[PASO-A-PASO (md)]], [[README (md) · estudiante]].
@@ -95,19 +96,19 @@ Ver [[Arquitectura]] · [[Instalación]] · [[Pruebas]]""",
 - **Conceptos (amarillo)** y **controles NIST (rojo)**.
 
 Ver [[Capas de la app]] · [[Flujo]] · [[Decisiones]]""",
-    "Capas de la app": """# Una aplicación, dos capas
+    "Capas de la app": """# Dos aplicaciones, un repositorio
 
-La pauta exige que el sistema de gestión (Cloudflare Pages) y la app del caso (web-NN) sean **distintos**. Por eso es un solo producto y un solo repositorio con dos capas:
+La pauta exige que el sistema de gestión (Cloudflare Pages) y la app del caso (web-NN) sean **distintos**. Por eso el repositorio trae dos aplicaciones en carpetas separadas (`app-aws/` y `gestor/`):
 
 | | [[Capa de enfoque]] | [[Capa de informe]] |
 |---|---|---|
 | Qué es | App del negocio ([[Patrón de negocio]]) | Gestión, planificación y PDF |
-| Dónde | web-NN + bd-NN (AWS) | ti3062-NN.pages.dev y /gestion |
-| Código | `plantillas/app-caso/` | `plantillas/sistema/` |
-| Datos | BD con 4 tablas, [[Auditoría de la app]] | `data/proyecto-NN.json`, [[Diccionario]] |
+| Dónde | web-NN + bd-NN (AWS) | ti3062-NN.pages.dev |
+| Código | `plantillas/app-caso/` → `app-aws/` | `plantillas/sistema/` → `gestor/` |
+| Datos | BD con 5 tablas (incluye tokens_gestor), [[Auditoría de la app]] | `data/proyecto-NN.json`, [[Diccionario]] |
 | Seguridad | [[Roles de la app]], [[Sesión segura]], [[CSRF y CSP]], [[TLS web→bd]] | [[Borrador precargado]], [[Revisión de secretos]] |
 
-Se comunican solo con el [[Paquete de evidencia]] (sin compartir código, sesión ni base de datos).""",
+El gestor lee la app en vivo con un [[Token del gestor]] de solo lectura y aplica el [[Paquete de evidencia]] (sin compartir código, sesión ni base de datos).""",
     "Instalación": """# Orden de instalación
 
 | Paso | Dónde | Script |
@@ -130,7 +131,7 @@ Se comunican solo con el [[Paquete de evidencia]] (sin compartir código, sesió
 Últimos resultados (2026-11-27): generador 30/30, matriz 8/8 sin fallas, LUKS 0 fallas, capas 0 fallas. Pendiente: ver [[Pendientes]].""",
     "Decisiones": """# Decisiones y por qué
 
-- **Dos capas en un repositorio** ([[Capas de la app]]): la pauta exige que la app del caso sea distinta del sistema de gestión.
+- **Dos aplicaciones separadas en un repositorio** ([[Capas de la app]]): la pauta exige que la app del caso sea distinta del sistema de gestión.
 - **BD en EC2 bd-NN** (no RDS): la pauta fija la topología web/bd con subred privada sin salida.
 - **Ubuntu 24.04**: 26.04 trae sudo-rs, que no acepta las directivas de registro de sudo.
 - **Llaves ED25519** por usuario y [[MFA TOTP]] solo para administración: lo pide la pauta.
@@ -139,7 +140,7 @@ Se comunican solo con el [[Paquete de evidencia]] (sin compartir código, sesió
 - **[[TLS web→bd]] con [[CA del proyecto]]** y verificación estricta: SC-8 en tránsito entre instancias.
 - **Usuario de BD sin DELETE** y auditoría solo INSERT/SELECT: AC-6 y AU-9.
 - **[[Diccionario]] como fuente única** y **[[Borrador precargado]]**: sugerir sin reemplazar la evidencia real.
-- **[[Paquete de evidencia]]** en vez de conexión directa: las capas no comparten sesión (SameSite=Strict) ni dominio.
+- **Lectura en vivo con [[Token del gestor]]** (Bearer, CORS por origen, hash en BD, auditada) en vez de compartir sesión: las apps no comparten sesión (SameSite=Strict) ni dominio.
 - **Controles en el SO**: AWS Academy no permite IAM ni CloudTrail (hallazgo HZ-01).""",
 }
 

@@ -12,6 +12,7 @@ Prueba integral de la app del caso: BD con TLS, instalación web, login/roles/bl
 
 - [[generar]]
 - [[nucleo (php)]]
+- [[api-gestor (php)]]
 - [[api (php)]]
 - [[01-configurar-bd (sh)]]
 - [[config (env)]]
@@ -24,7 +25,7 @@ Prueba integral de la app del caso: BD con TLS, instalación web, login/roles/bl
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[HTTPS]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]]
+[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Cloudflare Pages]] · [[HTTPS]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]]
 
 ## Controles NIST
 

@@ -1,10 +1,10 @@
 <?php
 /* Paquete de evidencia de la CAPA DE ENFOQUE para la CAPA DE INFORME (TI3062 NN {{NN}}).
  * Solo datos medidos en este servidor: no incluye contraseñas, hashes ni datos personales de los registros.
- * La capa de informe (sistema de gestión) lo importa con «Importar evidencia de la app». */
+ * El gestor (otra aplicación) lo lee en vivo por api-gestor.php con un token de solo lectura. */
 declare(strict_types=1);
 
-function evidencia_app(): array {
+function evidencia_app(string $quien = ''): array {
     global $TEMA;
     $P = PT(); $H = HT();
     $cuenta = fn(string $t): int => (int)valor("SELECT COUNT(*) FROM $t");
@@ -45,7 +45,7 @@ function evidencia_app(): array {
     return [
         'tipo' => 'evidencia-ti3062', 'version' => 1, 'nn' => '{{NN}}', 'app' => $TEMA['nombre_app'], 'patron' => PATRON(),
         'generado' => local(ahora_utc(), 'd-m-Y H:i:s'), 'servidor' => gethostname(),
-        'exportado_por' => $_SESSION['usuario'] . ' (' . ROLES[$_SESSION['rol']] . ')',
+        'exportado_por' => $quien !== '' ? $quien : (($_SESSION['usuario'] ?? '-') . ' (' . (ROLES[$_SESSION['rol'] ?? ''] ?? '-') . ')'),
         'https' => es_https(),
         'canal_bd' => ['tls' => $canal['tls'], 'cifrado' => $canal['cipher'], 'certificado_verificado' => $canal['verificado'], 'latencia_ms' => $canal['ms'], 'bd' => $canal['bd']],
         'cabeceras' => array_values(array_filter(headers_list(), fn($h) => (bool)preg_match('/^(Content-Security-Policy|Strict-Transport-Security|Permissions-Policy|Cache-Control):/i', $h))),

@@ -97,6 +97,29 @@ function filas(string $sql, array $p = []): array { $st = db()->prepare($sql); $
 function valor(string $sql, array $p = []) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchColumn(); }
 function ejecutar(string $sql, array $p = []): int { $st = db()->prepare($sql); $st->execute($p); return $st->rowCount(); }
 
+/* ---------------------------------------------------------------- acceso del gestor (otra aplicación) */
+function app_ini(): array {
+    static $c = null;
+    return $c ??= (@parse_ini_file(getenv('TI3062_APPINI') ?: '/etc/ti3062/app.ini') ?: []);
+}
+function origen_permitido(string $o): bool {
+    $lista = preg_split('/[\s,]+/', trim((string)(app_ini()['gestor_origen'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+    return in_array(rtrim($o, '/'), array_map(fn($x) => rtrim($x, '/'), $lista), true);
+}
+/* Token de solo lectura: tg_<prefijo 8 hex>_<secreto 40 hex>. Se guarda el prefijo y el SHA-256 del secreto (IA-5). */
+function token_crear(string $nombre): string {
+    $pref = bin2hex(random_bytes(4)); $sec = bin2hex(random_bytes(20));
+    insertar('tokens_gestor', ['nombre' => $nombre, 'prefijo' => $pref, 'hash' => hash('sha256', $sec), 'creado_por' => $_SESSION['usuario'] ?? 'consola', 'activo' => 1, 'creado_en' => ahora_utc()]);
+    return "tg_{$pref}_{$sec}";
+}
+function token_valido(string $t): ?array {
+    if (!preg_match('/^tg_([0-9a-f]{8})_([0-9a-f]{40})$/', $t, $m)) return null;
+    $r = fila('SELECT * FROM tokens_gestor WHERE prefijo = ? AND activo = 1', [$m[1]]);
+    if (!$r || !hash_equals($r['hash'], hash('sha256', $m[2]))) return null;
+    ejecutar('UPDATE tokens_gestor SET ultimo_uso = ? WHERE id = ?', [ahora_utc(), $r['id']]);
+    return $r;
+}
+
 /* ---------------------------------------------------------------- auditoría (AU-2, AU-3, AU-9) */
 function auditar(string $accion, string $entidad, string $detalle = '', ?string $usuario = null): void {
     try {

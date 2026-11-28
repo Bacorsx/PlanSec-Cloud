@@ -16,6 +16,7 @@ Administrador, operador y auditor, verificados en cada acción del servidor.
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[README (md) · generador]]
+- [[README-GESTOR (md)]]
 - [[app (js) · informe]]
 - [[catalogo]]
 - [[crear-usuario (php)]]

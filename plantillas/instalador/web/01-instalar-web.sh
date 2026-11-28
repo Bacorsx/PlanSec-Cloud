@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Despliega en web-NN la aplicación del caso y una copia del sistema de gestión en /gestion.
-#  - Webroot (/var/www/html): solo index.php, api.php, app.js y estilo.css
+# Despliega en web-NN la aplicación del caso (app-aws). El gestor es OTRA aplicación (Cloudflare Pages) que la lee por
+# api-gestor.php con un token de solo lectura; aquí solo se define desde qué origen puede leerla (/etc/ti3062/app.ini).
+#  - Webroot (/var/www/html): solo index.php, api.php, api-gestor.php, app.js y estilo.css
 #  - Lógica y configuración fuera del webroot (/var/www/ti3062); credenciales en /etc/ti3062/db.ini (640 root:www-data)
 #  - Conexión a bd-NN por TLS verificando el certificado con la CA del proyecto (SC-8); HTTPS con redirección desde HTTP
 #  - Crea el primer usuario administrador de la aplicación
 # Uso: sudo bash 01-instalar-web.sh
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; source "$DIR/../config.env"
-RAIZ="$(cd "$DIR/../.." && pwd)"   # raíz del repositorio ti3062-NN
+APP="$(cd "$DIR/../.." && pwd)"   # carpeta app-aws/ del repositorio ti3062-NN (este script está en app-aws/instalador/web)
 [[ $EUID -eq 0 ]] || { echo "Ejecuta con sudo"; exit 1; }
 paso() { echo -e "\n\033[1;34m▶ $*\033[0m"; }
 PRIV=/var/www/ti3062
@@ -70,15 +71,17 @@ if ! grep -q 'TI3062 redireccion' /etc/apache2/sites-available/000-default.conf;
   sed -i '/<VirtualHost \*:80>/a\    # TI3062 redireccion a HTTPS (SC-8)\n    RewriteEngine On\n    RewriteCond %{HTTPS} off\n    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]' /etc/apache2/sites-available/000-default.conf
 fi
 
-paso "Publicar la app del caso en / (lógica en $PRIV) y el sistema de gestión en /gestion"
-rm -f /var/www/html/index.html /var/www/html/config_tema.php /var/www/html/estilo.css.bak
+paso "Publicar la app del caso en / (lógica en $PRIV)"
+rm -rf /var/www/html/index.html /var/www/html/config_tema.php /var/www/html/estilo.css.bak /var/www/html/gestion
 install -d -m 750 -o root -g www-data $PRIV
-install -m 640 -o root -g www-data "$RAIZ"/app-caso/privado/*.php $PRIV/
-install -m 644 "$RAIZ"/app-caso/publico/* /var/www/html/
-install -d /var/www/html/gestion/data /var/www/html/gestion/vendor
-install -m 644 "$RAIZ"/index.html "$RAIZ"/app.js "$RAIZ"/styles.css /var/www/html/gestion/
-install -m 644 "$RAIZ"/vendor/*.js /var/www/html/gestion/vendor/   # jsPDF local: el PDF no depende de la CDN
-install -m 644 "$RAIZ"/data/proyecto-$NN.json "$RAIZ"/data/diccionario-$NN.json /var/www/html/gestion/data/
+install -m 640 -o root -g www-data "$APP"/privado/*.php $PRIV/
+install -m 644 "$APP"/publico/* /var/www/html/
+
+paso "Acceso del gestor (otra aplicación): orígenes que pueden leer api-gestor.php"
+GESTOR_ORIGEN="${GESTOR_ORIGEN:-https://ti3062-$NN.pages.dev}"
+printf '; Orígenes (separados por espacio) desde los que el gestor puede leer esta app (CORS)\ngestor_origen = "%s"\n' "$GESTOR_ORIGEN" > /etc/ti3062/app.ini
+chown root:www-data /etc/ti3062/app.ini; chmod 640 /etc/ti3062/app.ini
+echo "  gestor_origen = $GESTOR_ORIGEN   (otro origen: GESTOR_ORIGEN=\"https://… http://localhost:8080\" sudo -E bash $0)"
 chown -R root:www-data /var/www/html; find /var/www/html -type d -exec chmod 755 {} +
 apache2ctl configtest && systemctl restart apache2
 
@@ -105,4 +108,4 @@ else
 fi
 curl -sk -o /dev/null -w "HTTPS local: %{http_code}\n" https://localhost/
 curl -s -o /dev/null -w "HTTP local:  %{http_code} (debe ser 301 → HTTPS)\n" http://localhost/
-echo -e "\n✅ App publicada: https://<IP_ELASTICA_WEB>/  ·  gestión: /gestion/  ·  crea más usuarios desde Usuarios (rol administrador)"
+echo -e "\n✅ App publicada: https://<IP_ELASTICA_WEB>/  ·  crea usuarios y el token del gestor en Usuarios (rol administrador)"

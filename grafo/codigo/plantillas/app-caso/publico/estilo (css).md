@@ -11,6 +11,7 @@ archivo: plantillas/app-caso/publico/estilo.css
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[README-APP (md)]]
 - [[index (php)]]
 - [[01-instalar-web (sh)]]
 

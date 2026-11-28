@@ -10,10 +10,10 @@ archivo: plantillas/app-caso/publico/index.php
 
 ## Usa
 
-- [[evidencia (php)]]
 - [[nucleo (php)]]
 - [[patrones (php)]]
 - [[vista_equipo (php)]]
+- [[api-gestor (php)]]
 - [[api (php)]]
 - [[app (js) · enfoque]]
 - [[estilo (css)]]
@@ -21,11 +21,12 @@ archivo: plantillas/app-caso/publico/index.php
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[README-APP (md)]]
 - [[01-instalar-web (sh)]]
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[HTTPS]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]] · [[VPC y subredes]] · [[Variabilidad por estudiante]]
+[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Cloudflare Pages]] · [[HTTPS]] · [[Patrón de negocio]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]] · [[VPC y subredes]] · [[Variabilidad por estudiante]]
 
 ## Controles NIST
 

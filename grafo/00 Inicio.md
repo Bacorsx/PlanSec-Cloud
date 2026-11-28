@@ -3,7 +3,7 @@ tags: [mapa]
 ---
 # PlanSec-Cloud · mapa del proyecto
 
-Bóveda generada desde el código con `python herramientas/generar_grafo.py` (2026-11-27 21:02).
+Bóveda generada desde el código con `python herramientas/generar_grafo.py` (2026-11-28 13:43).
 Abre la **vista de grafo** (Ctrl+G): los colores son las capas.
 
 ## Para continuar en otra sesión
@@ -20,8 +20,8 @@ Abre la **vista de grafo** (Ctrl+G): los colores son las capas.
 - [[Diccionario del proyecto]] — controles NIST, patrones y conceptos
 
 ## Contenido
-- `codigo/`: 51 notas, una por archivo
-- `conceptos/`: 46 conceptos y 46 controles NIST
+- `codigo/`: 54 notas, una por archivo
+- `conceptos/`: 47 conceptos y 46 controles NIST
 - `notas/`: tus notas (el generador no las toca)
 
 > `codigo/`, `conceptos/` y `mapas/` se regeneran: no edites ahí.

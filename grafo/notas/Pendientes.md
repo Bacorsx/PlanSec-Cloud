@@ -13,7 +13,7 @@ Actualizado el 2026-11-27. Ver [[Continuar aquí]].
 - [ ] Cloudflare Pages con un repositorio generado real (que `/data/proyecto-NN.json` y `diccionario-NN.json` se publiquen).
 
 ## Por revisar
-- [ ] Ver en pantalla el menú «Capa de informe» de la app ([[index (php)]]); las pruebas automáticas cubren la exportación, no el aspecto.
+- [ ] Ver en pantalla «Acceso del gestor» en la app ([[index (php)]]) y la conexión en vivo del gestor; las pruebas automáticas cubren la API, no el aspecto.
 - [ ] Rendimiento del sistema con muchas capturas en el JSON (localStorage tiene un límite de unos 5 MB).
 - [ ] Ubuntu 26.04 (sudo-rs) no está soportado: la guía pide elegir 24.04.
 

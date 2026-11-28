@@ -12,9 +12,7 @@ Paleta "{{PALETA}}" · fuente {{FUENTE}} · layout {{LAYOUT}} · tarjeta {{TARJE
 
 - [[LEEME (md) · generador]]
 - [[README (md) · generador]]
-- [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
-- [[01-instalar-web (sh)]]
 - [[index (html)]]
 
 ## Conceptos

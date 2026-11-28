@@ -3,18 +3,14 @@ tags: [concepto]
 ---
 # Paquete de evidencia
 
-JSON que la capa de enfoque exporta (admin/auditor) con datos medidos y que la capa de informe importa sin sobrescribir.
+JSON con datos medidos que la app entrega por api-gestor.php y que el gestor aplica sin sobrescribir.
 
 ## Dónde aparece
 
 - [[50-app (sh)]]
-- [[LEEME (md) · pruebas]]
-- [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
-- [[README (md) · generador]]
+- [[api-gestor (php)]]
 - [[app (js) · informe]]
 - [[evidencia (php)]]
 - [[generar_grafo (py)]]
-- [[index (php)]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

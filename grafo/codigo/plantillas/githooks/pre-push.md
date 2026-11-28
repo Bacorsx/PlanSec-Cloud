@@ -25,6 +25,6 @@ Hook de git: revisa secretos antes de cada push. Actívalo una vez con:  git con
 
 ## Conceptos
 
-[[Revisión de secretos]]
+[[Capa de enfoque]] · [[Revisión de secretos]]
 
 Capa: [[Arquitectura]] · instalador

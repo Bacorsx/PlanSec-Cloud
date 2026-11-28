@@ -19,6 +19,7 @@ Revisión previa de los scripts generados para NN {{NN}}: ejecútala en CloudShe
 - [[generar]]
 - [[generar_grafo (py)]]
 - [[PASO-A-PASO (md)]]
+- [[README-APP (md)]]
 - [[README (md) · estudiante]]
 - [[80-capas (sh)]]
 - [[LEEME (md) · pruebas]]

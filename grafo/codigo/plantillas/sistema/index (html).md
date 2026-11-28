@@ -19,7 +19,8 @@ archivo: plantillas/sistema/index.html
 
 - [[LEEME (md) · generador]]
 - [[README (md) · generador]]
-- [[PASO-A-PASO (md)]]
+- [[generar]]
+- [[README-GESTOR (md)]]
 - [[README (md) · estudiante]]
 - [[01-instalar-web (sh)]]
 

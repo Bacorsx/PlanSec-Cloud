@@ -16,14 +16,14 @@ El sistema reemplaza al informe tradicional. Sus módulos son: panel de resumen 
 
 La infraestructura se despliega en **AWS** (VPC-{{NN}} 10.{{NNIP}}.0.0/16) con `web-{{NN}}` en la subred pública y `bd-{{NN}}` ({{MOTOR_NOMBRE}}) en la subred privada.
 
-## Arquitectura: una aplicación, dos capas
+## Arquitectura: dos aplicaciones separadas en un repositorio
 
-| Capa | Qué es | Dónde corre | Archivos |
+| Aplicación | Qué es | Dónde corre | Carpeta |
 |---|---|---|---|
-| **Enfoque** | App del negocio con usuarios, reglas, reportes y auditoría | web-{{NN}} en AWS (base en bd-{{NN}}) | `app-caso/` |
-| **Informe** | Gestión, planificación y PDF | https://ti3062-{{NN}}.pages.dev y `/gestion/` en web-{{NN}} | raíz y `data/` |
+| **App del caso** (plantilla AWS) | App del negocio con usuarios, reglas, reportes y auditoría | web-{{NN}} en AWS (base en bd-{{NN}}) | `app-aws/` |
+| **Gestor del proyecto** | Gestión, planificación, evidencias y PDF | https://ti3062-{{NN}}.pages.dev (Cloudflare Pages) | `gestor/` y `data/` |
 
-Las capas se enlazan entre sí y comparten identidad, pero no comparten código, sesión ni base de datos (la pauta exige que sean distintas). La evidencia medida en la app pasa al informe con **Exportar evidencia** → **Importar evidencia de la app**.
+Son aplicaciones distintas, como exige la pauta: no comparten código, sesión ni base de datos. El gestor **lee la app en vivo** por `https://<IP_ELASTICA>/api-gestor.php` con un **token de solo lectura** que crea el administrador de la app (*Usuarios → Acceso del gestor*). El token se guarda solo en el navegador de quien usa el gestor, la app guarda únicamente su hash, cada lectura queda en la auditoría de la app y el acceso se limita al origen del gestor (`/etc/ti3062/app.ini`).
 
 ## Aplicación del caso ({{APP_CASO}})
 
@@ -39,29 +39,30 @@ Las capas se enlazan entre sí y comparten identidad, pero no comparten código,
 ## Estructura
 
 ```
-index.html · app.js · styles.css   Sistema de gestión (Cloudflare Pages y copia en web-{{NN}}/gestion)
-vendor/                            jsPDF y jsPDF-AutoTable locales: el PDF no depende de la CDN
-data/proyecto-{{NN}}.json          Datos del proyecto (importables para restaurar todo)
+index.html                         Redirige a gestor/ (la URL de la pauta sigue siendo ti3062-{{NN}}.pages.dev)
+gestor/                            Gestor del proyecto: index.html, app.js, styles.css y vendor/ (jsPDF local)
+data/proyecto-{{NN}}.json          Datos del proyecto que usa el gestor (importables para restaurar todo)
 data/diccionario-{{NN}}.json       Diccionario base: controles NIST, textos sugeridos y contenido mínimo
-app-caso/publico · app-caso/privado   App PHP del caso: webroot mínimo y lógica fuera del webroot
-instalador/aws/                    Alternativa por scripts (VPC, SG, EC2, NAT, snapshots) y lambda-snapshots.py (refuerzo opcional)
-instalador/comun/ web/ bd/         Paquetes, hardening, MFA, auditd, firewall, BD, LUKS, respaldo
-PASO-A-PASO.md                     Guía completa: qué se hace a mano, en tu PC, en web-{{NN}}, en bd-{{NN}} y en el sistema
+app-aws/publico · app-aws/privado  App PHP del caso: webroot mínimo (incluye api-gestor.php) y lógica fuera del webroot
+app-aws/instalador/aws/            Alternativa por scripts (VPC, SG, EC2, NAT, snapshots) y lambda-snapshots.py (refuerzo opcional)
+app-aws/instalador/comun/ web/ bd/ Paquetes, hardening, MFA, auditd, firewall, BD, LUKS, respaldo
+PASO-A-PASO.md                     Guía completa: qué se hace a mano, en tu PC, en web-{{NN}}, en bd-{{NN}} y en el gestor
 GUIA-AWS-MANUAL.md                 Infraestructura AWS por consola, refuerzos opcionales y matriz pauta ↔ implementación
 ```
 
 ## Instrucciones de uso
 
-1. Abrir https://ti3062-{{NN}}.pages.dev. Al primer ingreso carga `data/proyecto-{{NN}}.json`.
+1. Abrir https://ti3062-{{NN}}.pages.dev (abre `gestor/`). Al primer ingreso carga `data/proyecto-{{NN}}.json`.
 2. Los cambios se guardan automáticamente en el navegador (IndexedDB, con espacio para todas las capturas; el chip superior muestra el tamaño).
 3. **Documento y datos → Exportar JSON** y reemplazar `data/proyecto-{{NN}}.json` en el repositorio para versionar los datos.
 4. **Importar JSON** o **Restaurar desde el repositorio** restaura el proyecto completo.
-5. **Generar PDF** construye el documento técnico (secciones 0 a 7) a partir de los datos actuales.
+5. **Validación y cierre → Conexión con la app de AWS**: URL de la app y token; **Leer evidencia de la app** completa *Obtenido* en las pruebas medidas (sin sobrescribir) y agrega el registro a la bitácora.
+6. **Generar PDF** construye el documento técnico (secciones 0 a 7) a partir de los datos actuales.
 
 ## Seguridad del repositorio
 
-No contiene llaves privadas, secretos TOTP, códigos QR, códigos de emergencia ni credenciales de base de datos (estas viven en `/etc/ti3062/db.ini` en web-{{NN}}).
+No contiene llaves privadas, secretos TOTP, códigos QR, códigos de emergencia ni credenciales de base de datos (estas viven en `/etc/ti3062/db.ini` en web-{{NN}}). Tampoco contiene tokens del gestor.
 
-- `instalador/verificar-secretos.sh` revisa el repositorio; `.githooks/pre-push` lo ejecuta antes de cada push (`git config core.hooksPath .githooks`).
-- `instalador/revisar-instalador.sh` verifica `MANIFIESTO.sha256`, la sintaxis y los permisos de los scripts y resume las reglas que se aplicarán. Ejecútalo antes de instalar.
+- `app-aws/instalador/verificar-secretos.sh` revisa el repositorio; `.githooks/pre-push` lo ejecuta antes de cada push (`git config core.hooksPath .githooks`).
+- `app-aws/instalador/revisar-instalador.sh` verifica `MANIFIESTO.sha256`, la sintaxis y los permisos de los scripts y resume las reglas que se aplicarán. Ejecútalo antes de instalar.
 - `.gitattributes` fija el fin de línea LF para que los scripts funcionen aunque se clonen en Windows.

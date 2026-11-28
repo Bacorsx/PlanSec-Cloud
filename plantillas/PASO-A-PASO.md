@@ -24,9 +24,10 @@ flowchart LR
   PC[Tu PC] -- git push --> GH[GitHub ti3062-{{NN}}] -- deploy --> CF[Cloudflare Pages<br/>ti3062-{{NN}}.pages.dev]
   PC -- Consola AWS a mano --> AWS
   subgraph AWS[AWS · VPC-{{NN}}]
-    W[web-{{NN}}<br/>app + /gestion] -- {{DBPORT}} --> B[(bd-{{NN}}<br/>{{MOTOR_NOMBRE}} + LUKS)]
+    W[web-{{NN}}<br/>app-aws] -- {{DBPORT}} --> B[(bd-{{NN}}<br/>{{MOTOR_NOMBRE}} + LUKS)]
   end
   GH -- git clone --> W
+  CF -. gestor lee en vivo<br/>token de solo lectura .-> W
 ```
 
 ---
@@ -38,23 +39,23 @@ Cada fase indica **dónde** se trabaja: 🖐 **Consola AWS (a mano)** · 💻 **
 | Destino | Qué llega | Cómo |
 |---|---|---|
 | GitHub + Cloudflare Pages | El repositorio completo **sin** secretos | 💻 `git push` (el hook revisa secretos) |
-| web-{{NN}} | El repositorio completo: `app-caso/`, sistema (`index.html`, `app.js`, `vendor/`, `data/`) e `instalador/` con `llaves/*.pub` | 🖥 `git clone` desde la instancia (el repo es público) |
-| bd-{{NN}} | **Solo `instalador/`** (scripts, `config.env`, `esquema`, `llaves/*.pub`): la base no necesita la app ni el sistema | 💻 `scp -r` vía web (bd no tiene Internet) |
-| Nunca a instancias ni al repo | `.pem`, llaves privadas, secreto/QR/códigos TOTP, clave de `app_{{NN}}`, `db.ini`, `evidencia-*.json`, credenciales de prueba | — |
+| web-{{NN}} | El repositorio (`git clone`); el instalador publica solo `app-aws/` (el gestor no se instala en AWS) y usa `app-aws/instalador/` con `llaves/*.pub` | 🖥 `git clone` desde la instancia (el repo es público) |
+| bd-{{NN}} | **Solo `app-aws/instalador/`** (scripts, `config.env`, `esquema`, `llaves/*.pub`): la base no necesita la app ni el sistema | 💻 `scp -r` vía web (bd no tiene Internet) |
+| Nunca a instancias ni al repo | `.pem`, llaves privadas, secreto/QR/códigos TOTP, clave de `app_{{NN}}`, `db.ini`, `app.ini`, tokens del gestor, credenciales de prueba | — |
 | Solo a mano en la consola AWS | VPC, subredes, IGW, tablas de rutas, Security Groups, llave inicial, las 2 EC2 (IP fija, hostname, disco de 2 GiB), IP elástica, NAT temporal y su eliminación, snapshots/AMI, captura de CloudTrail y refuerzos opcionales (S3, EventBridge, Lambda) | 🖐 [GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md) |
 
 **Orden que no se puede alterar:** repo y Pages publicados → llaves `.pub` en el repo → infraestructura → paquetes en bd con la NAT → **eliminar la NAT** → BD → app en web → hardening y MFA (después de instalar) → LUKS, respaldo y snapshots → pruebas → PDF. Al cerrar cada fase: *Exportar JSON* → `data/proyecto-{{NN}}.json` → commit.
 
-## Arquitectura: una aplicación, dos capas
+## Arquitectura: dos aplicaciones separadas, un repositorio
 
-La pauta exige que el sistema de gestión (Cloudflare Pages) y la app del caso (web-{{NN}}) sean distintos. Por eso **{{APP_CASO}}** es un solo producto, en un solo repositorio, con dos capas separadas:
+La pauta exige que el sistema de gestión (Cloudflare Pages) y la app del caso (web-{{NN}}) sean distintos. Por eso el repositorio contiene **dos aplicaciones en carpetas separadas**:
 
-| Capa | Qué es | Dónde corre | Archivos |
+| Aplicación | Qué es | Dónde corre | Carpeta |
 |---|---|---|---|
-| **Enfoque** | La aplicación del negocio ({{TEMA_TITULO}}) con usuarios, reglas, reportes y auditoría | web-{{NN}} (AWS), base en bd-{{NN}} | `app-caso/` |
-| **Informe** | Gestión, planificación y generación del PDF | `ti3062-{{NN}}.pages.dev` y copia en `https://<IP_ELASTICA_WEB>/gestion/` | raíz: `index.html`, `app.js`, `styles.css`, `data/` |
+| **App del caso** | {{APP_CASO}} ({{TEMA_TITULO}}) con usuarios, reglas, reportes y auditoría | web-{{NN}} (AWS), base en bd-{{NN}} | `app-aws/` |
+| **Gestor del proyecto** | Gestión, planificación, evidencias y generación del PDF | `ti3062-{{NN}}.pages.dev` | `gestor/` + `data/` |
 
-Comparten nombre, colores y navegación (cada una enlaza a la otra), pero **no** comparten código, sesión ni base de datos. La evidencia pasa de la capa de enfoque a la de informe con un paquete exportado: *Exportar evidencia* en la app → *Importar evidencia de la app* en el sistema.
+No comparten código, sesión ni base de datos. El **gestor lee la app en vivo**: el administrador de la app crea un token de solo lectura (*Usuarios → Acceso del gestor*), el gestor lo usa contra `https://<IP_ELASTICA_WEB>/api-gestor.php` y cada lectura queda en la auditoría de la app. La app solo acepta ese acceso desde el origen del gestor (`/etc/ti3062/app.ini`).
 
 ## Fase 0 · 💻 Repositorio y publicación (día 1)
 
@@ -66,7 +67,7 @@ Comparten nombre, colores y navegación (cada una enlaza a la otra), pero **no**
    git remote add origin https://github.com/{{GITHUB}}/ti3062-{{NN}}.git
    git config core.hooksPath .githooks          # activa la revisión de secretos antes de cada push
    chmod +x .githooks/pre-push                   # en Git Bash / Linux / macOS
-   bash instalador/verificar-secretos.sh         # debe terminar en «Sin secretos detectados»
+   bash app-aws/instalador/verificar-secretos.sh # debe terminar en «Sin secretos detectados»
    git push -u origin main
    ```
    > Si el push se bloquea, el mensaje indica el archivo: quítalo con `git rm --cached <archivo>` y agrégalo a `.gitignore`. Nunca subas `.pem`, `db.ini`, la contraseña de la app, el secreto TOTP ni capturas con QR.
@@ -105,12 +106,12 @@ En el sistema, revisa y **reescribe con tus palabras** lo que viene precargado:
 
 ```bash
 git clone https://github.com/{{GITHUB}}/ti3062-{{NN}}.git && cd ti3062-{{NN}}
-bash instalador/revisar-instalador.sh
-cd instalador/aws
+bash app-aws/instalador/revisar-instalador.sh
+cd app-aws/instalador/aws
 bash 01-crear-infra.sh <TU_IP_PUBLICA>
 bash 02-nat-temporal.sh crear
 ```
-Descarga `instalador/aws/llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → *Download file*). Con esta vía, en las Fases 4 y 7 usa `02-nat-temporal.sh eliminar` y `03-snapshots-y-evidencias.sh`; si creaste la infraestructura a mano, esos dos scripts **no sirven** (leen `infra-{{NN}}.env`) y se usan los pasos §2.10 y §2.11 de la guía.
+Descarga `app-aws/instalador/aws/llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → *Download file*). Con esta vía, en las Fases 4 y 7 usa `02-nat-temporal.sh eliminar` y `03-snapshots-y-evidencias.sh`; si creaste la infraestructura a mano, esos dos scripts **no sirven** (leen `infra-{{NN}}.env`) y se usan los pasos §2.10 y §2.11 de la guía.
 </details>
 
 ## Fase 3 · 💻 Acceso SSH desde tu PC
@@ -121,7 +122,7 @@ Descarga `instalador/aws/llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → 
    ssh-keygen -t ed25519 -f ~/.ssh/{{U_DEV}}   -C "{{U_DEV}}"
    ssh-keygen -t ed25519 -f ~/.ssh/{{U_AUDIT}} -C "{{U_AUDIT}}"
    ```
-   Copia **solo** los `.pub` a `instalador/llaves/`, haz commit (`Llaves públicas de usuarios`) y **push**: web-{{NN}} los recibe con el `git clone` de la Fase 5 y bd-{{NN}} con el `scp` de la Fase 4.
+   Copia **solo** los `.pub` a `app-aws/instalador/llaves/`, haz commit (`Llaves públicas de usuarios`) y **push**: web-{{NN}} los recibe con el `git clone` de la Fase 5 y bd-{{NN}} con el `scp` de la Fase 4.
 2. Agrega a `~/.ssh/config` (reemplaza `<IP_PUBLICA_WEB>` por la **IP elástica** de web-{{NN}}):
    ```
    Host web-{{NN}}
@@ -141,7 +142,7 @@ Descarga `instalador/aws/llave-ti3062-{{NN}}.pem` (CloudShell → *Actions* → 
 ```bash
 # 💻 Desde tu PC: bd no tiene Internet, se le copia SOLO el instalador (con las llaves .pub ya agregadas)
 ssh bd-{{NN}} mkdir -p ti3062-{{NN}}
-scp -r ti3062-{{NN}}/instalador bd-{{NN}}:~/ti3062-{{NN}}/
+scp -r ti3062-{{NN}}/app-aws/instalador bd-{{NN}}:~/ti3062-{{NN}}/
 ssh bd-{{NN}}
 cd ~/ti3062-{{NN}}/instalador
 bash revisar-instalador.sh                  # antes de instalar en esta instancia
@@ -160,10 +161,10 @@ sudo cat /root/.ti3062-ca-bd.b64            # certificado de la CA en una línea
 
 ```bash
 ssh web-{{NN}}
-git clone https://github.com/{{GITHUB}}/ti3062-{{NN}}.git && cd ti3062-{{NN}}/instalador
+git clone https://github.com/{{GITHUB}}/ti3062-{{NN}}.git && cd ti3062-{{NN}}/app-aws/instalador
 bash revisar-instalador.sh
 sudo bash comun/00-paquetes.sh web
-sudo bash web/01-instalar-web.sh            # pide la línea de la CA, la clave de app_{{NN}} y crea el administrador de la app
+sudo bash web/01-instalar-web.sh            # pide la línea de la CA, la clave de app_{{NN}}, crea el administrador y escribe app.ini
 ```
 El script prueba la conexión y debe mostrar `Conexión OK … TLSv1.3 … certificado verificado: sí` (P3 / P9).
 
@@ -174,7 +175,9 @@ El script prueba la conexión y debe mostrar `Conexión OK … TLSv1.3 … certi
 5. **Panel**: el *camino del dato en vivo* muestra Navegador → web-{{NN}} → bd-{{NN}} con la versión TLS, el cifrado y la latencia, actualizados cada 5 s. 📸 Captúralo: es la evidencia de SC-8.
 6. **Reportes** y **Auditoría** (como auditor): exporta el CSV y revisa los eventos registrados.
 
-También queda una copia del sistema de gestión en `https://<IP_ELASTICA_WEB>/gestion/`.
+7. **Conecta el gestor** (otra aplicación): en la app, como administrador → **Usuarios → Acceso del gestor → Crear token** (se muestra una sola vez). En `ti3062-{{NN}}.pages.dev` → *Validación y cierre* → **Conexión con la app de AWS**: pega `https://<IP_ELASTICA_WEB>` y el token → **Abrir la app (aceptar certificado)** una vez → **Leer evidencia de la app**. 📸 El *Resumen* del gestor muestra la app en vivo y la *Auditoría* de la app registra `lectura_gestor`.
+
+> El gestor no se instala en AWS. Si lo usas desde otro origen (por ejemplo, local), agrégalo: `GESTOR_ORIGEN="https://ti3062-{{NN}}.pages.dev http://localhost:8080" sudo -E bash web/01-instalar-web.sh`.
 
 ## Fase 6 · 🖥 🗄 Endurecimiento del SO (ambas instancias)
 
@@ -182,7 +185,7 @@ También queda una copia del sistema de gestión en `https://<IP_ELASTICA_WEB>/g
 
 ```bash
 # web-{{NN}}
-cd ~/ti3062-{{NN}}/instalador && git pull
+cd ~/ti3062-{{NN}}/app-aws/instalador && git pull
 sudo bash comun/01-hardening.sh web <TU_IP_PUBLICA>
 # bd-{{NN}}  (los .pub viajaron con el scp de la Fase 4; si los agregaste después, repite ese scp)
 sudo bash comun/01-hardening.sh bd
@@ -199,7 +202,7 @@ Cierra y vuelve a entrar: debe pedir `Verification code`. Repite en bd (`ssh -J 
 Actualiza `~/.ssh/config` para usar `{{U_ADMIN}}` con `IdentityFile ~/.ssh/{{U_ADMIN}}`. Los scripts quedaron en `/home/ubuntu`; cópialos al área de administración (como ubuntu) y, ya probado el acceso del admin, bloquea la cuenta inicial (deja máximo 3 usuarios):
 ```bash
 sudo cp -r /home/ubuntu/ti3062-{{NN}} /srv/areas/administracion/      # como ubuntu
-sudo bash /srv/areas/administracion/ti3062-{{NN}}/instalador/comun/99-cerrar-ubuntu.sh   # como {{U_ADMIN}}
+sudo bash /srv/areas/administracion/ti3062-{{NN}}/app-aws/instalador/comun/99-cerrar-ubuntu.sh   # como {{U_ADMIN}}
 ```
 
 Evidencias rápidas: `sudo bash comun/evidencias.sh identidad|sudo|ssh|mfa|auditd|sesiones|firewall` (`sesiones`: accesos con IP de origen, intentos fallidos, conectados y último acceso por usuario).
@@ -236,7 +239,7 @@ Los comandos de **P1–P13** ya están en el módulo *Validación* (P1–P8 de l
 | P12 | App | registra `<script>alert(1)</script>` y `' OR '1'='1` → se muestra como texto |
 | P13 | web-{{NN}} | `DELETE FROM auditoria_app` con app_{{NN}} → *command denied* |
 
-**Evidencia real de la app → informe:** en la app entra como administrador o auditor → **Exportar evidencia** (descarga `evidencia-{{NN}}-….json`, sin contraseñas ni datos personales). En el sistema: *Validación y cierre* → **Importar evidencia de la app**. Completa *Obtenido* de P1 y P9–P13 (solo si está vacío) y agrega el registro a la bitácora. Las capturas igual se adjuntan a mano.
+**Evidencia real de la app → gestor:** en el gestor, *Validación y cierre* → **Leer evidencia de la app** (lectura en vivo con el token). Muestra una vista previa, completa *Obtenido* de las pruebas medidas (P1, P9–P13; solo si está vacío) y agrega el registro a la bitácora. No trae contraseñas, hashes ni registros del negocio. Las capturas igual se adjuntan a mano. Al terminar puedes revocar el token en la app.
 
 **Borradores:** todo lo que viene precargado aparece atenuado con la etiqueta «borrador». Edítalo o márcalo «✓ Revisado» solo si coincide con tu evidencia real (salidas de auditd, tcpdump, nmap, respaldos). El panel de resumen cuenta lo que falta revisar y el PDF te avisa si quedan borradores o pruebas «Aprobada» sin resultado y captura.
 
@@ -247,7 +250,7 @@ Registra **hallazgos** (falla, desviación, comportamiento esperado o riesgo) vi
 1. Completa CIA (impacto operativo), riesgos residuales (≥3, con impacto), Gobierno TI y mejoras (≥3, con control NIST y hallazgo de origen).
 2. Cambia el estado de tareas y controles a *Completada/Implementado* según corresponda: el panel recalcula el avance.
 3. **Generar PDF** → revisa portada y secciones 0–7.
-4. Exporta el JSON → `data/proyecto-{{NN}}.json` → `bash instalador/verificar-secretos.sh` → commit y push. Cloudflare redepliega solo.
+4. Exporta el JSON → `data/proyecto-{{NN}}.json` → `bash app-aws/instalador/verificar-secretos.sh` → commit y push. Cloudflare redepliega solo.
 
 ## Antes de la defensa
 
@@ -255,6 +258,7 @@ Registra **hallazgos** (falla, desviación, comportamiento esperado o riesgo) vi
 - [ ] web-{{NN}} usa IP elástica: no cambia al reiniciar el laboratorio (si la liberaste, actualiza `~/.ssh/config`, el README y *Implementación → URL de la app*).
 - [ ] Si cambió **tu** IP: 🖐 en *Security Groups → sg-web-{{NN}} → Editar reglas de entrada* cambia el origen de SSH a `<NUEVA_IP>/32` (o en CloudShell `aws ec2 authorize-security-group-ingress --group-id <sg-web> --protocol tcp --port 22 --cidr <NUEVA_IP>/32` y elimina la anterior); en web vuelve a ejecutar `sudo bash comun/01-hardening.sh web <NUEVA_IP>` (reescribe la regla SSH de {{FIREWALL}}). Hazlo **antes** de perder la sesión.
 - [ ] Tras reiniciar el laboratorio, en bd-{{NN}}: `sudo bash bd/05-tras-reinicio.sh` (abre LUKS con tu frase, monta `/respaldos`, revisa el cron y ejecuta un respaldo si el último tiene más de 24 h). Al entrar por SSH verás un aviso si el volumen sigue cerrado. Copia el resumen que imprime a la bitácora (Área *Respaldo*).
+- [ ] Abre el gestor y pulsa **Leer ahora** en el *Resumen*: confirma que lee la app en vivo (si cambió la IP elástica, actualiza la URL de la conexión).
 - [ ] Practica: modificar un dato en el sistema y regenerar el PDF; ejecutar cualquier prueba P1–P13 en vivo; mostrar el panel en vivo de la app (canal TLS web → bd).
 - [ ] Verifica que ninguna captura muestre llaves privadas, secreto/QR TOTP o códigos de emergencia.
 

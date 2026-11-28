@@ -99,7 +99,17 @@ try {
             } else throw new RuntimeException('Acción no permitida.');
         } elseif ($v === 'usuarios') {
             exigir('admin');
-            if ($a === 'crear') {
+            if ($a === 'token_crear') {   // acceso de solo lectura para el gestor (se muestra una sola vez)
+                $nom = texto((string)($_POST['nombre'] ?? ''), 'Nombre del token', 60);
+                $_SESSION['token_nuevo'] = token_crear($nom);
+                auditar('token_crear', 'tokens_gestor', $nom);
+                $m = 'Token creado. Cópialo ahora: no se volverá a mostrar.';
+            } elseif ($a === 'token_revocar') {
+                $id = entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Token');
+                ejecutar('UPDATE tokens_gestor SET activo = 0 WHERE id = ?', [$id]);
+                auditar('token_revocar', 'tokens_gestor', "#$id");
+                $m = 'Token revocado: el gestor ya no puede leer con él.';
+            } elseif ($a === 'crear') {
                 $u = mb_strtolower(trim((string)($_POST['usuario'] ?? '')));
                 if (!preg_match('/^[a-z0-9._-]{3,40}$/', $u)) throw new RuntimeException('Usuario: 3 a 40 caracteres (a-z, 0-9, . _ -).');
                 $rol = (string)($_POST['rol'] ?? '');
@@ -150,19 +160,6 @@ try {
         foreach ($rows as $r) fputcsv($o, array_map('csv_seguro', array_merge([$r['id'], $r['padre_txt']], array_map(fn($c) => $r[$c], $cols), array_map(fn($c) => $r[$c] ?? '', $std), [$r['autor'] ?? '', local($r['creado_en'])])), ';');
         exit;
     }
-    if ($v === 'evidencia') {   // capa de enfoque → capa de informe: solo datos medidos, sin secretos
-        if (!in_array($_SESSION['rol'], ['admin', 'auditor'], true)) {
-            auditar('acceso_denegado', 'evidencia', 'Exportar evidencia requiere administrador o auditor');
-            throw new RuntimeException('Solo administración y auditoría pueden exportar evidencia.');
-        }
-        require $PRIV . '/evidencia.php';
-        $ev = evidencia_app();
-        auditar('exportar_evidencia', 'evidencia', count($ev['pruebas']) . ' pruebas, ' . count($ev['auditoria']) . ' tipos de evento');
-        header('Content-Type: application/json; charset=utf-8');
-        header('Content-Disposition: attachment; filename="evidencia-{{NN}}-' . gmdate('Ymd-His') . '.json"');
-        echo json_encode($ev, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-        exit;
-    }
 } catch (Throwable $e) { $err = fallo($e); }
 $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
 
@@ -193,10 +190,9 @@ function encabezado(string $titulo, array $nav, string $v): void {
 <nav class="menu" aria-label="Secciones">
   <?php foreach ($nav as $k => $t): ?><a href="?v=<?= h($k) ?>"<?= $k === $v ? ' aria-current="page"' : '' ?>><?= h($t) ?></a><?php endforeach; ?>
   <?php if (in_array($_SESSION['rol'], ['admin', 'auditor'], true)): ?>
-  <span class="separador etiqueta">Capa de informe</span>
-  <a href="https://ti3062-{{NN}}.pages.dev" target="_blank" rel="noopener noreferrer">Informe del proyecto ↗</a>
-  <a href="/gestion/" target="_blank" rel="noopener">Informe (copia en web-{{NN}}) ↗</a>
-  <a href="?v=evidencia">Exportar evidencia</a>
+  <span class="separador etiqueta">Gestor del proyecto</span>
+  <a href="https://ti3062-{{NN}}.pages.dev" target="_blank" rel="noopener noreferrer">Abrir el gestor ↗</a>
+  <?php if ($_SESSION['rol'] === 'admin'): ?><a href="?v=usuarios#acceso-gestor">Acceso del gestor</a><?php endif; ?>
   <?php endif; ?>
 </nav>
 <main>
@@ -417,6 +413,25 @@ case 'usuarios':
             '<div class="acciones">' . ($bloq || $u['intentos'] ? form_accion('usuarios', 'desbloquear', (int)$u['id'], 'Desbloquear') : '')
             . ($propio ? '' : form_accion('usuarios', 'activo', (int)$u['id'], (int)$u['activo'] ? 'Desactivar' : 'Activar', (int)$u['activo'] ? 'peligro' : 'secundario')) . '</div>'];
     }, filas('SELECT * FROM usuarios_app ORDER BY usuario')));
+    tarjeta_fin();
+    echo '</div>';
+    /* Acceso del gestor: tokens de solo lectura con los que la otra aplicación (gestor) lee esta app */
+    $nuevo = $_SESSION['token_nuevo'] ?? ''; unset($_SESSION['token_nuevo']);
+    echo '<div id="acceso-gestor" class="dos ancho-izq">';
+    tarjeta_ini('Acceso del gestor'); ?>
+      <p class="nota">El gestor del proyecto (https://ti3062-{{NN}}.pages.dev) es otra aplicación: lee la evidencia de esta app por <code>api-gestor.php</code> con un token de <b>solo lectura</b>. Orígenes permitidos: <code><?= h(app_ini()['gestor_origen'] ?? '(ninguno)') ?></code>.</p>
+      <?php if ($nuevo): ?><div class="msg bien"><b>Token nuevo (cópialo ahora, no se volverá a mostrar):</b><br><code class="token num"><?= h($nuevo) ?></code><br>Pégalo en el gestor: <i>Validación y cierre → Conexión con la app de AWS</i>. No lo subas al repositorio ni lo incluyas en capturas.</div><?php endif; ?>
+      <form method="post" action="?v=usuarios#acceso-gestor" class="formulario">
+        <?= csrf_campo() ?><input type="hidden" name="accion" value="token_crear">
+        <label><span>Nombre del token (p. ej. «Gestor Cloudflare»)</span><input name="nombre" required maxlength="60"></label>
+        <button class="primario">Crear token de lectura</button>
+      </form>
+    <?php tarjeta_fin('Se guarda solo el hash SHA-256 del token (IA-5). Cada lectura queda en Auditoría como lectura_gestor; los intentos con un token inválido, como token_invalido.');
+    tarjeta_ini('Tokens del gestor');
+    echo tabla_html(['Nombre', 'Prefijo', 'Creado por', 'Creado', 'Último uso', 'Estado', ''], array_map(fn($t) => [h($t['nombre']), '<span class="num">tg_' . h($t['prefijo']) . '_…</span>', h($t['creado_por']),
+        '<span class="num">' . h(local($t['creado_en'])) . '</span>', '<span class="num">' . h(local($t['ultimo_uso'])) . '</span>',
+        (int)$t['activo'] ? insignia('Activo', 'bien') : insignia('Revocado', 'mal'),
+        (int)$t['activo'] ? form_accion('usuarios', 'token_revocar', (int)$t['id'], 'Revocar', 'peligro', '¿Revocar el token? El gestor dejará de leer con él.') : ''], filas('SELECT * FROM tokens_gestor ORDER BY id DESC')));
     tarjeta_fin();
     echo '</div>';
     break;

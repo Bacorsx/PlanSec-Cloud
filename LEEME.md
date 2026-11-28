@@ -4,12 +4,12 @@ Crea automáticamente, por estudiante, el repositorio `ti3062-NN` completo:
 
 | Parte | Qué cumple de la pauta |
 |---|---|
-| `index.html` + `app.js` + `styles.css` | Sistema web de gestión (8 módulos), indicadores automáticos, persistencia en IndexedDB, import/export JSON, jsPDF local en `vendor/`, **PDF generado desde los datos** (secciones 0–7) |
+| `gestor/` (index.html, app.js, styles.css) | Sistema web de gestión, separado de la app del caso; lee la app en vivo con un token de solo lectura (8 módulos), indicadores automáticos, persistencia en IndexedDB, import/export JSON, jsPDF local en `vendor/`, **PDF generado desde los datos** (secciones 0–7) |
 | `data/proyecto-NN.json` | Archivo de datos que restaura el proyecto completo (borrador precargado) |
-| `app-caso/` | App PHP con formulario + listado sobre **2 tablas relacionadas**, credenciales en `/etc/ti3062/db.ini` |
-| `instalador/aws/` | **AWS como receptor**: VPC-NN, subredes, IGW, rutas, SG exactos de la pauta, EC2 web/bd con IP fijas, NAT temporal, snapshots y evidencias |
-| `instalador/comun/` | Paquetes, hardening (grupos, sudoers, SSH, TOTP, auditd, ufw/nftables), evidencias, cierre de la cuenta ubuntu |
-| `instalador/web/`, `instalador/bd/` | Apache+PHP+TLS y copia del sistema en `/gestion`; BD con usuario de mínimo privilegio, LUKS en `/respaldos`, cron de respaldo y restauración probada |
+| `app-aws/` | App PHP del caso (otra aplicación) sobre **tablas relacionadas**, credenciales en `/etc/ti3062/db.ini`, `api-gestor.php` con token |
+| `app-aws/instalador/aws/` | **AWS como receptor**: VPC-NN, subredes, IGW, rutas, SG exactos de la pauta, EC2 web/bd con IP fijas, NAT temporal, snapshots y evidencias |
+| `app-aws/instalador/comun/` | Paquetes, hardening (grupos, sudoers, SSH, TOTP, auditd, ufw/nftables), evidencias, cierre de la cuenta ubuntu |
+| `app-aws/instalador/web/`, `bd/` | Apache+PHP+TLS y origen permitido del gestor; BD con usuario de mínimo privilegio, LUKS en `/respaldos`, cron de respaldo y restauración probada |
 | `PASO-A-PASO.md` | Guía personalizada con el NN, IP, nombres y comandos exactos, marcando dónde se hace cada paso |
 | `GUIA-AWS-MANUAL.md` | Infraestructura AWS por consola, refuerzos opcionales y matriz pauta ↔ implementación |
 
@@ -35,7 +35,7 @@ La combinación se calcula de forma determinista a partir de NN + nombre + usuar
 - **Infraestructura**: MariaDB o PostgreSQL, ufw o nftables, zona us-east-1a/b/c con su justificación, 4 esquemas de nombres de grupos/usuarios, horario y retención de respaldo.
 - **Contenido**: proveedor alternativo (Azure, GCP u OCI), 4–5 características, 7–8 controles NIST (6 fijos + extras), 3–4 riesgos residuales y 3–4 mejoras de un pool.
 
-Archivo `instalador/perfil-variantes.json` resume lo que le tocó a cada uno.
+Archivo `app-aws/instalador/perfil-variantes.json` resume lo que le tocó a cada uno.
 
 ## Fuentes revisadas
 

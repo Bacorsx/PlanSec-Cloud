@@ -11,6 +11,7 @@ CA propia generada en bd-NN que firma el certificado de la BD; la línea base64 
 - [[01-instalar-web (sh)]]
 - [[50-app (sh)]]
 - [[PASO-A-PASO (md)]]
+- [[README-APP (md)]]
 - [[evidencia (php)]]
 - [[evidencias (sh)]]
 - [[generar]]

@@ -7,13 +7,13 @@ Fuente única de controles NIST, textos base, hallazgos, glosario y contenido m�
 
 ## Dónde aparece
 
-- [[01-instalar-web (sh)]]
 - [[70-generador (sh)]]
 - [[LEEME (md) · generador]]
 - [[LEEME (md) · pruebas]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[README (md) · generador]]
+- [[README-GESTOR (md)]]
 - [[app (js) · informe]]
 - [[catalogo]]
 - [[diccionario]]

@@ -18,36 +18,36 @@ Pensado para la Evaluación 4 de TI3062 *Gestión de Seguridad de la Informació
 
 ---
 
-## Una aplicación, dos capas
+## Dos aplicaciones separadas, un repositorio
 
-Cada proyecto generado es **una sola aplicación en un solo repositorio**, con dos capas separadas, tal como exige la pauta (el sistema de gestión en Cloudflare Pages y la app del caso en web-NN, distinta del sistema):
+Cada proyecto generado contiene **dos aplicaciones en carpetas separadas** dentro del mismo repositorio, tal como exige la pauta (el sistema de gestión en Cloudflare Pages y la app del caso en web-NN, distinta del sistema):
 
-| Capa | Qué es | Dónde corre |
+| Aplicación | Qué es | Dónde corre |
 |---|---|---|
-| **Enfoque** (`app-caso/`) | La aplicación del negocio: usuarios por rol, reglas, reportes, auditoría y panel en vivo | web-NN en AWS, con la base en bd-NN |
-| **Informe** (raíz + `data/`) | Gestión, planificación, diccionario y generación del PDF | `ti3062-NN.pages.dev` y `/gestion/` en web-NN |
+| **App del caso** (`app-aws/`, la plantilla AWS) | La aplicación del negocio: usuarios por rol, reglas, reportes, auditoría y panel en vivo. Trae su instalador en `app-aws/instalador/` | web-NN en AWS, con la base en bd-NN |
+| **Gestor del proyecto** (`gestor/` + `data/`) | Gestión, planificación, diccionario y generación del PDF | `ti3062-NN.pages.dev` (el `index.html` de la raíz redirige a `gestor/`) |
 
-Comparten nombre, colores y navegación, pero no comparten código, sesión ni base de datos. La evidencia medida en la app (TLS, eventos de auditoría, resultados de P1 y P9–P13) pasa al informe con **Exportar evidencia** → **Importar evidencia de la app**. Lo precargado queda marcado como **borrador** hasta que el estudiante lo revisa contra su evidencia real.
+No comparten código, sesión ni base de datos. El **gestor lee la app en vivo** por `api-gestor.php` con un **token de solo lectura** que crea el administrador de la app: la app guarda solo el hash del token, limita el acceso al origen del gestor (`/etc/ti3062/app.ini`, CORS) y audita cada lectura (`lectura_gestor` / `token_invalido`). La evidencia medida (TLS, eventos de auditoría, resultados de P1 y P9–P13) completa las pruebas del gestor sin sobrescribir lo escrito. Lo precargado queda marcado como **borrador** hasta que el estudiante lo revisa contra su evidencia real.
 
 ## Cómo funciona
 
 ```mermaid
 flowchart LR
   G[generar.py<br/>+ catalogo.py<br/>+ plantillas/] -->|NN, nombre, GitHub| R[Repositorio ti3062-NN]
-  R --> S[Sistema de gestión<br/>index.html · app.js]
-  R --> A[app-caso/ PHP]
-  R --> I[instalador/ bash]
+  R --> S[gestor/<br/>index.html · app.js]
+  R --> A[app-aws/ PHP<br/>+ app-aws/instalador/ bash]
   R --> P[PASO-A-PASO.md<br/>+ GUIA-AWS-MANUAL.md]
   S -->|git push| CF[Cloudflare Pages<br/>ti3062-NN.pages.dev]
-  I -->|CloudShell / AWS CLI| AWS
+  A -->|consola o CloudShell + git clone| AWS
   subgraph AWS[AWS · VPC-NN 10.NN.0.0/16]
-    W[web-NN · subred pública<br/>Apache + PHP + /gestion] -->|puerto BD| B[(bd-NN · subred privada<br/>MariaDB/PostgreSQL + LUKS)]
+    W[web-NN · subred pública<br/>Apache + PHP · app-aws] -->|puerto BD, TLS| B[(bd-NN · subred privada<br/>MariaDB/PostgreSQL + LUKS)]
   end
+  CF -.->|lectura en vivo, token| W
 ```
 
 1. **Generación** (en tu PC): `generar.py` toma el número de lista (NN), el nombre y el usuario de GitHub. Con esos datos calcula una semilla y elige una combinación del `catalogo.py`; luego rellena las plantillas.
 2. **Sistema de gestión** (estático, sin backend): reemplaza el informe tradicional. Tiene 11 módulos (resumen con indicadores automáticos, equipo y roles con responsables, planificación con cronograma, problemática y requerimientos, análisis multicloud, controles NIST SP 800-53, implementación con bitácora y capturas, validación y cierre, contenido del informe editable —portada, introducción, títulos y párrafos de cada sección, pie y referencias—, diccionario, documento). Mientras se rellena **sugiere** contenido desde el diccionario de la plantilla. Guarda en el navegador (IndexedDB, con espacio para todas las capturas), exporta e importa JSON y **genera el PDF desde los datos** con jsPDF incluido en `vendor/` (no depende de la CDN).
-3. **AWS es el receptor del despliegue**: los scripts de `instalador/aws/` crean la red y las instancias. Los de `instalador/web`, `instalador/bd` y `instalador/comun` dejan cada servidor configurado y endurecido.
+3. **AWS es el receptor del despliegue**: los scripts de `app-aws/instalador/aws/` crean la red y las instancias. Los de `app-aws/instalador/web`, `bd` y `comun` dejan cada servidor configurado y endurecido.
 4. **App del caso** (en web-NN): aplicación PHP con funciones propias de su negocio según el patrón de la temática, usuarios por rol, auditoría inmutable y un panel en vivo que consulta bd-NN por TLS verificado.
 5. **Guía**: `PASO-A-PASO.md` trae los comandos exactos con las IP, nombres de usuarios y grupos de ese estudiante, marcando dónde se hace cada paso (consola AWS a mano, PC, web-NN, bd-NN o sistema). `GUIA-AWS-MANUAL.md` detalla la infraestructura por consola, los refuerzos opcionales (S3 por endpoint, EventBridge + Lambda) y la matriz pauta ↔ implementación.
 
@@ -106,7 +106,7 @@ Cloudflare → Workers & Pages → Create → Pages → Connect to Git → proye
 **A mano en la consola** (vía principal): `GUIA-AWS-MANUAL.md` §2 del proyecto generado. **Por scripts** (alternativa, CloudShell):
 
 ```bash
-git clone https://github.com/<usuario>/ti3062-NN.git && cd ti3062-NN/instalador/aws
+git clone https://github.com/<usuario>/ti3062-NN.git && cd ti3062-NN/app-aws/instalador/aws
 bash 01-crear-infra.sh <TU_IP_PUBLICA>     # VPC-NN, subredes, IGW, rutas, sg-web/sg-bd, web-NN y bd-NN
 bash 02-nat-temporal.sh crear              # salida temporal para instalar paquetes en bd
 ```
@@ -133,12 +133,12 @@ Host bd-NN
     IdentityFile ~/.ssh/llave-ti3062-NN.pem
     ProxyJump web-NN
 ```
-Crea las llaves ED25519 de los 3 usuarios y copia los `.pub` a `instalador/llaves/`.
+Crea las llaves ED25519 de los 3 usuarios y copia los `.pub` a `app-aws/instalador/llaves/`.
 
 ### 4. Base de datos (bd-NN)
 
 ```bash
-scp -r ti3062-NN bd-NN:~ && ssh bd-NN
+ssh bd-NN mkdir -p ti3062-NN && scp -r ti3062-NN/app-aws/instalador bd-NN:~/ti3062-NN/ && ssh bd-NN
 cd ~/ti3062-NN/instalador
 sudo bash comun/00-paquetes.sh bd
 # CloudShell: bash 02-nat-temporal.sh eliminar   → la subred privada queda sin salida
@@ -149,9 +149,9 @@ sudo bash bd/01-configurar-bd.sh            # base ti3062_NN, 2 tablas, usuario 
 
 ```bash
 ssh web-NN
-git clone https://github.com/<usuario>/ti3062-NN.git && cd ti3062-NN/instalador
+git clone https://github.com/<usuario>/ti3062-NN.git && cd ti3062-NN/app-aws/instalador
 sudo bash comun/00-paquetes.sh web
-sudo bash web/01-instalar-web.sh            # HTTPS, CA de bd, admin de la app; app en / y sistema en /gestion
+sudo bash web/01-instalar-web.sh            # HTTPS, CA de bd, admin de la app y app.ini (origen del gestor)
 ```
 
 ### 6. Endurecimiento (ambas)
@@ -233,7 +233,7 @@ Las sugerencias nunca sobrescriben lo que ya escribiste. Si falta el archivo, el
 
 Todas incluyen login con roles (administrador, operador, auditor), bloqueo tras 5 intentos, sesión de 15 min, CSRF, CSP, auditoría inmutable, exportación CSV y el panel "camino del dato" en vivo. El diseño es una interfaz oscura de operación (modo claro opcional) con estados que siempre combinan color, ícono y texto.
 
-`instalador/perfil-variantes.json` resume la combinación de cada estudiante. Usa `--semilla` para obtener otra.
+`app-aws/instalador/perfil-variantes.json` resume la combinación de cada estudiante. Usa `--semilla` para obtener otra.
 
 ## Estructura del repositorio
 
@@ -246,16 +246,16 @@ herramientas/         generar_grafo.py: mapa del proyecto (bóveda Obsidian en g
 pruebas/              Validación en WSL Ubuntu 24.04 (ver pruebas/LEEME.md)
 grafo/                Mapa del proyecto para Obsidian: abre grafo/ como bóveda; empieza por «00 Inicio» y notas/Continuar aquí
 plantillas/
-  sistema/            index.html, app.js (módulos + PDF + IndexedDB), styles.css, vendor/ (jsPDF, se copia sin renderizar)
-  app-caso/publico/   index.php, api.php (en vivo), app.js, estilo.css  → webroot
-  app-caso/privado/   nucleo.php, patrones.php, vista_equipo.php, crear-usuario.php → fuera del webroot
-  instalador/
+  sistema/            → gestor/: index.html, app.js (módulos + PDF + IndexedDB + lectura en vivo), styles.css, vendor/
+  app-caso/publico/   → app-aws/publico/: index.php, api.php (en vivo), api-gestor.php (token), app.js, estilo.css → webroot
+  app-caso/privado/   → app-aws/privado/: nucleo.php, patrones.php, evidencia.php, crear-usuario.php → fuera del webroot
+  instalador/         → app-aws/instalador/
     config.env        Variables del estudiante
     aws/              01-crear-infra · 02-nat-temporal · 03-snapshots-y-evidencias · lambda-snapshots.py (refuerzo)
     comun/            00-paquetes · 01-hardening · evidencias · 99-cerrar-ubuntu
     web/              01-instalar-web
     bd/               01-configurar-bd · 02-luks-respaldos · 03-respaldo-cron · 04-probar-restauracion
-  README.md           README del repositorio del estudiante
+  README.md           README del repositorio del estudiante (README-APP.md y README-GESTOR.md: uno por aplicación)
   PASO-A-PASO.md      Guía personalizada (dónde se hace cada paso)
   GUIA-AWS-MANUAL.md  Infraestructura por consola, refuerzos y matriz pauta ↔ implementación
 ```
@@ -266,10 +266,10 @@ plantillas/
 
 ## Seguridad y uso responsable
 
-- Nunca subas llaves privadas (`.pem`), secretos TOTP, códigos QR, códigos de emergencia ni `/etc/ti3062/db.ini`; el `.gitignore` generado excluye los más comunes.
+- Nunca subas llaves privadas (`.pem`), secretos TOTP, códigos QR, códigos de emergencia ni `/etc/ti3062/db.ini`, ni tokens del gestor; el `.gitignore` generado excluye los más comunes.
 - Las credenciales de la app viven fuera del código; el usuario de BD no tiene `ALL`, `DELETE` ni acceso desde `'%'`, y solo se conecta por TLS verificado.
-- Antes de cada push, `.githooks/pre-push` ejecuta `instalador/verificar-secretos.sh`, que bloquea llaves privadas, secretos TOTP, `db.ini`, claves de AWS y contraseñas en el código.
-- Antes de instalar, `instalador/revisar-instalador.sh` verifica `MANIFIESTO.sha256` (scripts sin cambios no esperados), la sintaxis, los permisos y resume las reglas de red, firewall, sudoers y base de datos que se aplicarán.
+- Antes de cada push, `.githooks/pre-push` ejecuta `app-aws/instalador/verificar-secretos.sh`, que bloquea llaves privadas, secretos TOTP, `db.ini`, claves de AWS y contraseñas en el código.
+- Antes de instalar, `app-aws/instalador/revisar-instalador.sh` verifica `MANIFIESTO.sha256` (scripts sin cambios no esperados), la sintaxis, los permisos y resume las reglas de red, firewall, sudoers y base de datos que se aplicarán.
 - Tras reiniciar el laboratorio, `bd/05-tras-reinicio.sh` reabre el volumen LUKS, verifica el respaldo y deja un resumen para la bitácora; bd-NN muestra un aviso al iniciar sesión mientras el volumen siga cerrado.
 - Los datos precargados son un **borrador**: resultados, capturas y hallazgos deben salir de la infraestructura real de cada estudiante.
 

@@ -15,6 +15,8 @@ Generador automático del Proyecto Integrador TI3062 (Evaluación 4). Crea, para
 - [[diccionario]]
 - [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
+- [[README-APP (md)]]
+- [[README-GESTOR (md)]]
 - [[crear-usuario (php)]]
 - [[pre-push]]
 - [[01-crear-infra (sh)]]
@@ -29,6 +31,7 @@ Generador automático del Proyecto Integrador TI3062 (Evaluación 4). Crea, para
 - [[revisar-instalador (sh)]]
 - [[verificar-secretos (sh)]]
 - [[01-instalar-web (sh)]]
+- [[index (html)]]
 
 ## Lo usan
 
@@ -42,7 +45,7 @@ Generador automático del Proyecto Integrador TI3062 (Evaluación 4). Crea, para
 
 ## Conceptos
 
-[[AWS Academy]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[Borrador precargado]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[TLS web→bd]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
+[[AWS Academy]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[Borrador precargado]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
 
 ## Controles NIST
 

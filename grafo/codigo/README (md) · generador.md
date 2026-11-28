@@ -17,10 +17,13 @@ archivo: README.md
 - [[generar_grafo (py)]]
 - [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
+- [[README-APP (md)]]
+- [[README-GESTOR (md)]]
 - [[crear-usuario (php)]]
+- [[evidencia (php)]]
 - [[nucleo (php)]]
 - [[patrones (php)]]
-- [[vista_equipo (php)]]
+- [[api-gestor (php)]]
 - [[api (php)]]
 - [[estilo (css)]]
 - [[index (php)]]
@@ -52,7 +55,7 @@ archivo: README.md
 
 ## Conceptos
 
-[[AWS Academy]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Paquete de evidencia]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
+[[AWS Academy]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Token del gestor]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
 
 ## Controles NIST
 

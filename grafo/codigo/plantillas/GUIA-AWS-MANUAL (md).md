@@ -4,7 +4,7 @@ archivo: plantillas/GUIA-AWS-MANUAL.md
 ---
 # GUIA-AWS-MANUAL.md
 
-# Guía de cumplimiento y despliegue manual en AWS — TI3062 · NN {{NN}} Este documento contrasta la **pauta de la Evaluación 4** con `PASO-A-PASO.md` y detalla la Fase 2 como **procedimiento manual en la consola de AWS** (la vía por scripts, `instalador/aws/01-crear-infra.sh`, queda como alternativa). Todo lo que pasa *dentro* de las instancias (BD, app, hardening, LUKS, respaldos) sigue igual con 
+# Guía de cumplimiento y despliegue manual en AWS — TI3062 · NN {{NN}} Este documento contrasta la **pauta de la Evaluación 4** con `PASO-A-PASO.md` y detalla la Fase 2 como **procedimiento manual en la consola de AWS** (la vía por scripts, `app-aws/instalador/aws/01-crear-infra.sh`, queda como alternativa). Todo lo que pasa *dentro* de las instancias (BD, app, hardening, LUKS, respaldos) sigue ig
 
 [Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/GUIA-AWS-MANUAL.md>)
 
@@ -33,7 +33,7 @@ archivo: plantillas/GUIA-AWS-MANUAL.md
 
 ## Conceptos
 
-[[AWS Academy]] · [[Auditoría de la app]] · [[Cloudflare Pages]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[Security Groups]] · [[VPC y subredes]] · [[auditd]]
+[[AWS Academy]] · [[Auditoría de la app]] · [[Capa de enfoque]] · [[Cloudflare Pages]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[Security Groups]] · [[VPC y subredes]] · [[auditd]]
 
 ## Controles NIST
 

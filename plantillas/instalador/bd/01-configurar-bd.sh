@@ -11,7 +11,7 @@ paso() { echo -e "\n\033[1;34m▶ $*\033[0m"; }
 CLAVE_ARCH=/root/.ti3062-clave-app
 [[ -s $CLAVE_ARCH ]] || ( umask 077; openssl rand -hex 16 > $CLAVE_ARCH )
 CLAVE=$(cat $CLAVE_ARCH)
-TABLAS_APP="usuarios_app, {{TABLA_PADRE}}, {{TABLA_HIJO}}"
+TABLAS_APP="usuarios_app, {{TABLA_PADRE}}, {{TABLA_HIJO}}, tokens_gestor"
 
 paso "CA del proyecto y certificado TLS de $BD_HOST (IP $BD_IP)"
 TLS=/etc/ti3062/tls; install -d -m 755 /etc/ti3062; install -d -m 700 $TLS
@@ -61,6 +61,7 @@ CREATE USER '$DB_USUARIO'@'$WEB_IP' IDENTIFIED BY '$CLAVE' REQUIRE SSL;
 GRANT SELECT, INSERT, UPDATE ON $DB_NOMBRE.usuarios_app TO '$DB_USUARIO'@'$WEB_IP';
 GRANT SELECT, INSERT, UPDATE ON $DB_NOMBRE.{{TABLA_PADRE}} TO '$DB_USUARIO'@'$WEB_IP';
 GRANT SELECT, INSERT, UPDATE ON $DB_NOMBRE.{{TABLA_HIJO}} TO '$DB_USUARIO'@'$WEB_IP';
+GRANT SELECT, INSERT, UPDATE ON $DB_NOMBRE.tokens_gestor TO '$DB_USUARIO'@'$WEB_IP';
 GRANT SELECT, INSERT ON $DB_NOMBRE.auditoria_app TO '$DB_USUARIO'@'$WEB_IP';
 FLUSH PRIVILEGES;
 SQL

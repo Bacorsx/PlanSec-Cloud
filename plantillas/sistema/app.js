@@ -217,31 +217,65 @@ function borradores() {   // { modulo: cantidad } de filas y campos precargados 
 }
 function pruebasSinEvidencia() { return (datos.pruebas || []).filter((p) => p.estado === 'Aprobada' && (!String(p.obtenido || '').trim() || !p.imagen)); }
 
-/* ---------------- Capa de enfoque → capa de informe: paquete de evidencia de la app ---------------- */
-function importarEvidencia(file) {
-  if (!file) return;
-  const fr = new FileReader();
-  fr.onload = () => {
-    let ev;
-    try { ev = JSON.parse(fr.result); } catch (e) { alert('El archivo no es un JSON válido.'); return; }
-    if (ev.tipo !== 'evidencia-ti3062') { alert('El archivo no es un paquete de evidencia exportado desde la aplicación del caso.'); return; }
-    if (String(ev.nn) !== String((datos.meta || {}).nn || CFG.nn) && !confirm(`La evidencia es del NN ${ev.nn} y este proyecto es el NN ${(datos.meta || {}).nn || CFG.nn}. ¿Importar igual?`)) return;
-    const medidas = (ev.pruebas || []).filter((p) => p.medido);
-    const aplicar = medidas.filter((p) => { const t = (datos.pruebas || []).find((x) => x.id === p.id); return t && !String(t.obtenido || '').trim(); });
-    const prev = [`Evidencia de ${ev.app} (${ev.servidor}, ${ev.generado}, exportada por ${ev.exportado_por})`,
-      `Canal web → bd: ${ev.canal_bd && ev.canal_bd.tls ? ev.canal_bd.tls + ' · certificado verificado: ' + (ev.canal_bd.certificado_verificado ? 'sí' : 'no') : 'SIN TLS'}`,
-      `Pruebas con resultado medido: ${medidas.map((p) => p.id).join(', ') || 'ninguna'}`,
-      `Se completará «Obtenido» (solo si está vacío) en: ${aplicar.map((p) => p.id).join(', ') || 'ninguna'}`,
-      'Se agregará un registro a la bitácora con el resumen.', '', '¿Importar?'].join('\n');
-    if (!confirm(prev)) return;
-    aplicar.forEach((p) => { const t = datos.pruebas.find((x) => x.id === p.id); t.obtenido = p.obtenido; delete t._base; });
-    const aud = Object.entries(ev.auditoria || {}).map(([a, v]) => `${a}: ${v.n}`).join(', ');
-    asegurar('bitacora', []).push({ fecha: hoy(), area: 'Aplicación', configuracion: `Evidencia medida en la aplicación ${ev.app} (${ev.servidor})`,
-      comando: 'App del caso → Exportar evidencia (rol ' + ev.exportado_por + ')', responsable: '', ref: 'P1, P9–P13 / SC-8, AC-3, AC-7, AU-9',
-      evidencia: `Paquete de evidencia ${ev.generado}`, descripcion: `TLS ${ev.canal_bd ? ev.canal_bd.tls + ' ' + ev.canal_bd.cifrado : '-'}; tablas ${Object.entries(ev.tablas || {}).map(([t, n]) => t + '=' + n).join(', ')}; eventos de auditoría: ${aud || 'sin eventos'}.`, imagen: '' });
-    guardar(); render(); aviso(`Evidencia importada: ${aplicar.length} prueba(s) completada(s)`);
-  };
-  fr.readAsText(file);
+/* ---------------- Gestor → app de AWS: lectura en vivo con token de solo lectura ----------------
+   La app de AWS es OTRA aplicación (web-NN). El gestor la lee por https://<app>/api-gestor.php con «Authorization: Bearer».
+   La URL y el token viven solo en este navegador (localStorage): nunca en el JSON exportado ni en el repositorio. */
+const CLAVE_CON = CFG.storageKey + '-conexion-app';
+let ultimaLectura = null, leyendo = false, intentoAuto = false;
+function conexion() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(CLAVE_CON) || '{}'); } catch (e) { c = {}; }
+  if (!c.url) { const u = String((datos.infra || {}).appUrl || ''); if (/^https?:\/\/[^<>\s]+$/.test(u)) c.url = u; }
+  return c;
+}
+function guardarConexion(url, token) {
+  try { localStorage.setItem(CLAVE_CON, JSON.stringify({ url: url.trim().replace(/\/+$/, ''), token: token.trim() })); return true; }
+  catch (e) { aviso('No se pudo guardar la conexión en este navegador'); return false; }
+}
+async function leerApp() {
+  const c = conexion();
+  if (!c.url || !c.token) throw new Error('Configura la URL de la app y el token en Validación y cierre → Conexión con la app de AWS.');
+  let r;
+  try { r = await fetch(c.url.replace(/\/+$/, '') + '/api-gestor.php', { headers: { Authorization: 'Bearer ' + c.token }, cache: 'no-store', mode: 'cors' }); }
+  catch (e) { throw new Error('No hubo respuesta de la app. Revisa que el laboratorio esté encendido y abre la URL de la app una vez en este navegador para aceptar su certificado (autofirmado).'); }
+  let d = null; try { d = await r.json(); } catch (e) { d = null; }
+  if (r.status === 401) throw new Error('La app rechazó el token (inválido o revocado). Crea uno nuevo en la app: Usuarios → Acceso del gestor.');
+  if (r.status === 403) throw new Error(`La app no permite leer desde este origen (${location.origin}). Agrégalo en /etc/ti3062/app.ini (gestor_origen) de web-${CFG.nn}.`);
+  if (!r.ok || !d || d.tipo !== 'evidencia-ti3062') throw new Error((d && d.mensaje) || `La app respondió ${r.status}.`);
+  ultimaLectura = Object.assign(d, { _leido: new Date().toLocaleString('es-CL') });
+  return d;
+}
+function aplicarEvidencia(ev) {
+  if (String(ev.nn) !== String((datos.meta || {}).nn || CFG.nn) && !confirm(`La app es del NN ${ev.nn} y este proyecto es el NN ${(datos.meta || {}).nn || CFG.nn}. ¿Usar sus datos igual?`)) return;
+  const medidas = (ev.pruebas || []).filter((p) => p.medido);
+  const aplicar = medidas.filter((p) => { const t = (datos.pruebas || []).find((x) => x.id === p.id); return t && !String(t.obtenido || '').trim(); });
+  const prev = [`Lectura en vivo de ${ev.app} (${ev.servidor}, ${ev.generado}, ${ev.exportado_por})`,
+    `Canal web → bd: ${ev.canal_bd && ev.canal_bd.tls ? ev.canal_bd.tls + ' · certificado verificado: ' + (ev.canal_bd.certificado_verificado ? 'sí' : 'no') : 'SIN TLS'}`,
+    `Pruebas con resultado medido: ${medidas.map((p) => p.id).join(', ') || 'ninguna'}`,
+    `Se completará «Obtenido» (solo si está vacío) en: ${aplicar.map((p) => p.id).join(', ') || 'ninguna'}`,
+    'Se agregará un registro a la bitácora con el resumen.', '', '¿Aplicar?'].join('\n');
+  if (!confirm(prev)) return;
+  aplicar.forEach((p) => { const t = datos.pruebas.find((x) => x.id === p.id); t.obtenido = p.obtenido; delete t._base; });
+  const aud = Object.entries(ev.auditoria || {}).map(([a, v]) => `${a}: ${v.n}`).join(', ');
+  asegurar('bitacora', []).push({ fecha: hoy(), area: 'Aplicación', configuracion: `Evidencia leída en vivo desde la app ${ev.app} (${ev.servidor})`,
+    comando: 'Gestor → app de AWS: GET /api-gestor.php (' + ev.exportado_por + ')', responsable: '', ref: 'P1, P9–P13 / SC-8, AC-3, AC-7, AU-9',
+    evidencia: `Lectura en vivo ${ev.generado}`, descripcion: `TLS ${ev.canal_bd ? ev.canal_bd.tls + ' ' + ev.canal_bd.cifrado : '-'}; tablas ${Object.entries(ev.tablas || {}).map(([t, n]) => t + '=' + n).join(', ')}; eventos de auditoría: ${aud || 'sin eventos'}.`, imagen: '' });
+  guardar(); render(); aviso(`Evidencia aplicada: ${aplicar.length} prueba(s) completada(s)`);
+}
+function tarjetaApp() {
+  const c = conexion();
+  if (!c.url || !c.token) return `<div class="tarjeta"><h2>App de AWS (en vivo)</h2><p class="ayuda">El gestor y la app de AWS son aplicaciones separadas. Conéctalas en <button class="btn mini" data-mod="validacion">Validación y cierre</button> con la URL de la app y un token de solo lectura.</p></div>`;
+  if (!ultimaLectura) return `<div class="tarjeta"><h2>App de AWS (en vivo)</h2><p class="ayuda" id="estado-app-res">${leyendo ? 'Leyendo la app…' : 'Sin lectura todavía.'}</p><div class="fila-botones"><button class="btn" data-accion="leer-resumen">Leer ahora</button></div></div>`;
+  const e = ultimaLectura, a = e.auditoria || {}, n = (k) => (a[k] ? a[k].n : 0);
+  return `<div class="tarjeta"><h2>App de AWS (en vivo) · ${esc(e.app)}</h2>
+    <p class="ayuda">Leída ${esc(e._leido)} desde ${esc(conexion().url)} · servidor ${esc(e.servidor)}</p>
+    <div class="kpis">
+      <div class="kpi"><b>${esc(e.canal_bd && e.canal_bd.tls ? e.canal_bd.tls : 'SIN TLS')}</b><span>Canal web → bd${e.canal_bd && e.canal_bd.certificado_verificado ? ' · certificado verificado' : ''}</span></div>
+      ${Object.entries(e.tablas || {}).map(([t, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join('')}
+      <div class="kpi"><b>${n('login_fallido')} / ${n('cuenta_bloqueada')}</b><span>Ingresos fallidos / bloqueos</span></div>
+      <div class="kpi"><b>${n('acceso_denegado')}</b><span>Accesos denegados por rol</span></div>
+    </div>
+    <div class="fila-botones"><button class="btn" data-accion="leer-resumen">Actualizar</button><button class="btn" data-accion="aplicar-lectura">Aplicar a las pruebas</button></div></div>`;
 }
 
 async function cargar() {
@@ -363,6 +397,7 @@ function renderResumen() {
     <div class="kpi"><b>${k.evidencias}/${k.bitacora}</b><span>Registros de bitácora con captura</span></div>
   </div>
   <div class="graficos" style="margin-top:16px">${graf}</div>
+  ${tarjetaApp()}
   ${(() => { const b = borradores(), tot = Object.values(b).reduce((a, n) => a + n, 0); return tot ? `<div class="tarjeta"><h2>Contenido precargado sin revisar (${tot})</h2>
     <p class="ayuda">Son borradores generados para tu plantilla. Ajústalos a tu infraestructura y evidencia real (auditd, tcpdump, nmap, respaldos) antes de entregar.</p>
     <ul class="chequeo">${Object.entries(b).map(([m, n]) => `<li>⬜ ${esc((MODULOS.find((x) => x.id === m) || {}).titulo || m)}: ${n} <button class="btn mini" data-mod="${esc(m)}">Revisar</button></li>`).join('')}</ul></div>` : ''; })()}
@@ -495,10 +530,13 @@ function renderBloque(b) {
     }).join('')}</div>`;
   }
   if (b.tipo === 'diccionario') return renderDiccionario();
-  if (b.tipo === 'evidencia') return `<div class="tarjeta"><h2>Evidencia de la aplicación del caso</h2>
-      <p class="ayuda">En la app (capa de enfoque), con rol administrador o auditor, usa «Exportar evidencia» y luego impórtala aquí. Se completa «Obtenido» de P1 y P9–P13 solo si está vacío, y se agrega un registro a la bitácora. La app y este sistema no comparten sesión ni base de datos.</p>
-      <div class="fila-botones"><button class="btn primario" data-accion="evidencia">Importar evidencia de la app</button></div>
-      ${pruebasSinEvidencia().length ? `<p class="ayuda aviso-borr">⚠ ${pruebasSinEvidencia().length} prueba(s) marcadas «Aprobada» sin resultado obtenido o sin captura: ${pruebasSinEvidencia().map((p) => esc(p.id)).join(', ')}.</p>` : ''}</div>`;
+  if (b.tipo === 'evidencia') { const c = conexion(); return `<div class="tarjeta"><h2>Conexión con la app de AWS</h2>
+      <p class="ayuda">La app del caso (app-aws, en web-${esc(CFG.nn)}) es otra aplicación. El gestor la lee en vivo por <code>api-gestor.php</code> con un token de <b>solo lectura</b> que crea el administrador en la app: <i>Usuarios → Acceso del gestor</i>. La URL y el token se guardan solo en este navegador (no en el JSON ni en el repositorio).</p>
+      <div class="campo"><label>URL de la app (https://IP_ELASTICA)</label><input id="con-url" value="${esc(c.url || '')}" placeholder="https://54.x.x.x"></div>
+      <div class="campo"><label>Token de lectura</label><input id="con-token" type="password" value="${esc(c.token || '')}" placeholder="tg_…" autocomplete="off"></div>
+      <div class="fila-botones"><button class="btn" data-accion="guardar-con">Guardar conexión</button><button class="btn primario" data-accion="leer-app">Leer evidencia de la app</button>${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Abrir la app (aceptar certificado) ↗</a>` : ''}</div>
+      <p class="ayuda" id="estado-app"></p>
+      ${pruebasSinEvidencia().length ? `<p class="ayuda aviso-borr">⚠ ${pruebasSinEvidencia().length} prueba(s) marcadas «Aprobada» sin resultado obtenido o sin captura: ${pruebasSinEvidencia().map((p) => esc(p.id)).join(', ')}.</p>` : ''}</div>`; }
   if (b.tipo === 'equipo') {   // carga de trabajo por persona, calculada desde las tareas
     const filas = (datos.personal || []).filter((p) => p.nombre).map((p) => {
       const t = (datos.tareas || []).filter((x) => x.responsable === p.nombre && (!p.rol || x.rol === p.rol));
@@ -552,6 +590,13 @@ function svgTopologia() {
     <text x="35" y="228" font-size="10" fill="currentColor">0.0.0.0/0 → IGW</text><text x="345" y="228" font-size="10" fill="currentColor">Sin ruta a Internet</text></svg>`;
 }
 
+function lecturaAutomatica() {
+  if (intentoAuto || moduloActual !== 'resumen') return;
+  const c = conexion(); if (!c.url || !c.token) return;
+  intentoAuto = true; leyendo = true;
+  leerApp().then(() => { leyendo = false; if (moduloActual === 'resumen') render(); })
+    .catch((err) => { leyendo = false; const e = $('#estado-app-res'); if (e) e.textContent = '⚠ ' + err.message; });
+}
 function render() {
   renderMenu();
   $('#nombre-estudiante').textContent = (datos.meta && datos.meta.estudiante) || '';
@@ -559,6 +604,7 @@ function render() {
   if (ea) { const ok = /^https?:\/\/[^<>\s]+$/.test(url); ea.href = ok ? url : '#'; ea.classList.toggle('deshabilitado', !ok); ea.title = ok ? 'Abrir la aplicación del caso (capa de enfoque) en web-' + CFG.nn : 'Registra la URL de la app en Implementación → Topología'; }
   const m = MODULOS.find((x) => x.id === moduloActual);
   $('#contenido').innerHTML = (m.id === 'resumen' ? renderResumen() : `<h1>${esc(m.titulo)}</h1>` + m.bloques.map(renderBloque).join('')) + datalists();
+  lecturaAutomatica();
 }
 
 /* ---------------- Eventos ---------------- */
@@ -582,7 +628,6 @@ function comprimirImagen(file) {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.id === 'input-importar') return importarArchivo(el.files[0]);
-  if (el.id === 'input-evidencia') { importarEvidencia(el.files[0]); el.value = ''; return; }
   if (el.dataset.img && el.files[0]) {
     datos[el.dataset.ruta][+el.dataset.i][el.dataset.k] = await comprimirImagen(el.files[0]);
     guardar(); render(); return;
@@ -637,7 +682,15 @@ document.addEventListener('click', (e) => {
   if (acc === 'pdf') generarPDF();
   if (acc === 'exportar') exportar();
   if (acc === 'importar') $('#input-importar').click();
-  if (acc === 'evidencia') $('#input-evidencia').click();
+  if (acc === 'guardar-con') { if (guardarConexion($('#con-url').value, $('#con-token').value)) { ultimaLectura = null; render(); aviso('Conexión guardada en este navegador'); } }
+  if (acc === 'leer-app' || acc === 'leer-resumen' || acc === 'aplicar-lectura') {
+    if (acc === 'leer-app' && $('#con-url')) guardarConexion($('#con-url').value, $('#con-token').value);
+    if (acc === 'aplicar-lectura' && ultimaLectura) { aplicarEvidencia(ultimaLectura); return; }
+    const est = $('#estado-app') || $('#estado-app-res'); if (est) est.textContent = 'Leyendo la app…';
+    leyendo = true;
+    leerApp().then((ev) => { leyendo = false; if (acc === 'leer-app') aplicarEvidencia(ev); else render(); aviso('App leída en vivo'); })
+      .catch((err) => { leyendo = false; const e2 = $('#estado-app') || $('#estado-app-res'); if (e2) e2.textContent = '⚠ ' + err.message; else aviso('⚠ ' + err.message); });
+  }
   if (acc === 'repo') restaurarRepo();
   if (acc === 'tema') { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; }
 });

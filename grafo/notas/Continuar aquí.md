@@ -6,7 +6,7 @@ tags: [nota, continuar]
 Punto de partida para retomar PlanSec-Cloud en otra sesión. Actualizado el 2026-11-27.
 
 ## Qué es
-Generador de proyectos para la **Evaluación 4 de TI3062** (pauta de Daniel Ruz, sede La Serena). Con `generar.py --nn NN --nombre … --github …` crea el repositorio `ti3062-NN` de cada estudiante: **una aplicación con dos capas** ([[Capas de la app]]), el instalador para AWS y la guía [[PASO-A-PASO (md)]].
+Generador de proyectos para la **Evaluación 4 de TI3062** (pauta de Daniel Ruz, sede La Serena). Con `generar.py --nn NN --nombre … --github …` crea el repositorio `ti3062-NN` de cada estudiante: **dos aplicaciones separadas** en `app-aws/` y `gestor/` ([[Capas de la app]]), el instalador para AWS y la guía [[PASO-A-PASO (md)]].
 
 - Carpeta local: `C:\Users\Darcu\OneDrive\Desktop\seguridad\generador-ti3062`
 - GitHub: https://github.com/Bacorsx/PlanSec-Cloud (público, rama `main`)
@@ -14,8 +14,8 @@ Generador de proyectos para la **Evaluación 4 de TI3062** (pauta de Daniel Ruz,
 
 ## Estado
 - **Generador:** 15 temáticas sobre 5 patrones ([[Patrón de negocio]]), MariaDB o PostgreSQL, ufw o nftables; [[Diccionario]] con 46 controles NIST.
-- **Capa de enfoque:** app PHP con roles, reglas del negocio, panel en vivo, [[TLS web→bd]], [[Auditoría de la app]] y [[Paquete de evidencia]].
-- **Capa de informe:** sistema con equipo y roles, informe editable, sugerencias del diccionario, [[Borrador precargado]] e importación de evidencia.
+- **Capa de enfoque:** app PHP con roles, reglas del negocio, panel en vivo, [[TLS web→bd]], [[Auditoría de la app]] y `api-gestor.php` con [[Token del gestor]].
+- **Capa de informe:** sistema con equipo y roles, informe editable, sugerencias del diccionario, [[Borrador precargado]] y lectura en vivo de la app.
 - **Instalador:** [[revisar-instalador (sh)]], [[verificar-secretos (sh)]] + [[pre-push]], [[05-tras-reinicio (sh)]].
 - **Pruebas** (WSL Ubuntu 24.04, `pruebas/`): generador 30/30, matriz de la app 8/8, LUKS 0 fallas, capas 0 fallas. Ver [[Pruebas]].
 - **No probado en AWS real** ni en EC2: ver [[Pendientes]].

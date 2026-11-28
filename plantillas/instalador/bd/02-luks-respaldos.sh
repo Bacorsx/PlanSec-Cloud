@@ -43,7 +43,7 @@ cat > /etc/update-motd.d/99-ti3062-luks <<'EOF'
 #!/bin/sh
 if ! mountpoint -q /respaldos; then
   printf '\n\033[1;33m⚠ TI3062: /respaldos (LUKS) está CERRADO. Los respaldos diarios fallarán.\033[0m\n'
-  printf '  Ejecuta: sudo bash <repositorio>/instalador/bd/05-tras-reinicio.sh\n\n'
+  printf '  Ejecuta: sudo bash <repositorio>/app-aws/instalador/bd/05-tras-reinicio.sh\n\n'
 fi
 EOF
 chmod 755 /etc/update-motd.d/99-ti3062-luks

@@ -376,7 +376,8 @@ def esquema_sql(t, motor):
                  "membresias": f"CREATE INDEX IF NOT EXISTS idx_{H['tabla']}_vigencia ON {H['tabla']} (estado, fecha_fin);",
                  "inventario": f"CREATE INDEX IF NOT EXISTS idx_{H['tabla']}_tipo ON {H['tabla']} (tipo, creado_en);"}[pat]
     return f"""-- Esquema {t['nombre_app']} ({motor['nombre']}) — patrón {pat}
--- 4 tablas relacionadas: usuarios_app → {P['tabla']} ← {H['tabla']} (y {H['tabla']} → usuarios_app), más auditoria_app.
+-- Tablas relacionadas: usuarios_app → {P['tabla']} ← {H['tabla']} (y {H['tabla']} → usuarios_app), auditoria_app y tokens_gestor
+-- (tokens de solo lectura con los que el gestor lee la app; se guarda solo el hash SHA-256).
 CREATE TABLE IF NOT EXISTS usuarios_app (
   {idc},
   usuario VARCHAR(40) NOT NULL UNIQUE,
@@ -407,6 +408,17 @@ CREATE TABLE IF NOT EXISTS {H['tabla']} (
   creado_en {ts},
   CONSTRAINT fk_{H['tabla']}_{P['tabla']} FOREIGN KEY ({H['fk']}) REFERENCES {P['tabla']}(id) ON DELETE RESTRICT,
   CONSTRAINT fk_{H['tabla']}_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios_app(id) ON DELETE RESTRICT
+){eng};
+
+CREATE TABLE IF NOT EXISTS tokens_gestor (
+  {idc},
+  nombre VARCHAR(60) NOT NULL,
+  prefijo VARCHAR(16) NOT NULL UNIQUE,
+  hash CHAR(64) NOT NULL,
+  creado_por VARCHAR(40) NOT NULL,
+  activo SMALLINT NOT NULL DEFAULT 1,
+  ultimo_uso {tsn},
+  creado_en {ts}
 ){eng};
 
 CREATE TABLE IF NOT EXISTS auditoria_app (
@@ -512,7 +524,9 @@ def generar(nn, nombre, github, salida, semilla="", tema=None, motor=None, inici
     }
 
     # Copiar/renderizar plantillas
-    mapa = {"sistema": ".", "app-caso": "app-caso", "instalador": "instalador"}
+    # Dos aplicaciones separadas en un repositorio: gestor/ (Cloudflare Pages) y app-aws/ (web-NN, con su instalador).
+    # data/ queda en la raíz porque la pauta exige /data/proyecto-NN.json en el repositorio.
+    mapa = {"sistema": "gestor", "app-caso": "app-aws", "instalador": "app-aws/instalador"}
     for carpeta, dest in mapa.items():
         for f in (PLANT / carpeta).rglob("*"):
             if f.is_dir():
@@ -526,6 +540,12 @@ def generar(nn, nombre, github, salida, semilla="", tema=None, motor=None, inici
             out.write_text(render(f.read_text(encoding="utf-8"), ctx, str(f)), encoding="utf-8", newline="\n")
     for doc in ("README.md", "PASO-A-PASO.md", "GUIA-AWS-MANUAL.md"):
         (destino / doc).write_text(render((PLANT / doc).read_text(encoding="utf-8"), ctx, doc), encoding="utf-8", newline="\n")
+    (destino / "app-aws" / "README.md").write_text(render((PLANT / "README-APP.md").read_text(encoding="utf-8"), ctx, "README-APP.md"), encoding="utf-8", newline="\n")
+    (destino / "gestor" / "README.md").write_text(render((PLANT / "README-GESTOR.md").read_text(encoding="utf-8"), ctx, "README-GESTOR.md"), encoding="utf-8", newline="\n")
+    (destino / "index.html").write_text(
+        '<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=gestor/">'
+        f'<title>{ctx["APP_NAME"]} · TI3062-{nn}</title></head>\n'
+        '<body><p>Gestor del proyecto: <a href="gestor/">abrir</a></p></body></html>\n', encoding="utf-8", newline="\n")
 
     pools = {}
     datos = construir_datos(p, nn, nombre, github, inicio, pools)
@@ -537,16 +557,16 @@ def generar(nn, nombre, github, salida, semilla="", tema=None, motor=None, inici
     tema_php = {"nombre_app": t["nombre_app"], "titulo": t["titulo"], "patron": t["patron"], "vocab": t.get("vocab", {}),
                 "padre": {k: t["padre"][k] for k in ("tabla", "titulo", "singular")} | {"campos": [list(c) for c in t["padre"]["campos"]]},
                 "hijo": {k: t["hijo"][k] for k in ("tabla", "titulo", "singular", "fk")} | {"campos": [list(c) for c in t["hijo"]["campos"]]}}
-    (destino / "app-caso" / "privado" / "config_tema.php").write_text(
+    (destino / "app-aws" / "privado" / "config_tema.php").write_text(
         "<?php\n// Estructura (no datos) de la app del caso. Generado para NN " + nn + "\n$TEMA = " + php_valor(tema_php) + ";\n", encoding="utf-8", newline="\n")
-    (destino / "instalador" / "bd" / "esquema.sql").write_text(esquema_sql(t, m), encoding="utf-8", newline="\n")
-    (destino / "instalador" / "llaves").mkdir(exist_ok=True)
-    (destino / "instalador" / "llaves" / "LEEME.txt").write_text(
+    (destino / "app-aws" / "instalador" / "bd" / "esquema.sql").write_text(esquema_sql(t, m), encoding="utf-8", newline="\n")
+    (destino / "app-aws" / "instalador" / "llaves").mkdir(exist_ok=True)
+    (destino / "app-aws" / "instalador" / "llaves" / "LEEME.txt").write_text(
         f"Copia aquí SOLO las llaves PÚBLICAS: {ctx['U_ADMIN']}.pub, {ctx['U_DEV']}.pub, {ctx['U_AUDIT']}.pub\n"
         "Nunca subas llaves privadas al repositorio.\n", encoding="utf-8")
     (destino / ".gitignore").write_text(
         "# Nunca versionar secretos ni configuraciones locales (ver instalador/verificar-secretos.sh)\n"
-        "instalador/aws/*.pem\ninstalador/aws/infra-*.env\n*.key\n*.pem\n*.ppk\nid_ed25519*\n!instalador/llaves/*.pub\n"
+        "app-aws/instalador/aws/*.pem\napp-aws/instalador/aws/infra-*.env\n*.key\n*.pem\n*.ppk\nid_ed25519*\n!app-aws/instalador/llaves/*.pub\n"
         ".google_authenticator\ndb.ini\n*.ini.local\n.ti3062-*\n*.b64\nevidencia-*.json\n.env\n", encoding="utf-8")
     (destino / ".gitattributes").write_text("* text=auto eol=lf\n*.png binary\n*.jpg binary\n*.pdf binary\n", encoding="utf-8")
     (destino / ".githooks").mkdir(exist_ok=True)
@@ -562,8 +582,8 @@ def generar(nn, nombre, github, salida, semilla="", tema=None, motor=None, inici
                "fuente": p["fuente"][0], "layout": p["layout"], "tarjeta": p["tarjeta"], "grafico": p["grafico"], "pdf": p["pdf"],
                "motor": m["clave"], "firewall": p["firewall"], "zona": p["zona"][0], "alternativo": p["alt"]["nombre"],
                "grupos": [ctx["G_ADMIN"], ctx["G_DEV"], ctx["G_AUDIT"]], "cron": p["cron"]}
-    (destino / "instalador" / "perfil-variantes.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2), encoding="utf-8")
-    escribir_manifiesto(destino / "instalador")
+    (destino / "app-aws" / "instalador" / "perfil-variantes.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2), encoding="utf-8")
+    escribir_manifiesto(destino / "app-aws" / "instalador")
     return destino, resumen
 
 

@@ -17,6 +17,7 @@ API en vivo (JSON) — la consulta app.js cada 5 s. Exige sesión y NO renueva e
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[README-APP (md)]]
 - [[app (js) · enfoque]]
 - [[index (php)]]
 - [[01-instalar-web (sh)]]

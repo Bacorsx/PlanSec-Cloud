@@ -12,6 +12,8 @@ Tabla auditoria_app: cada acción con usuario, fecha e IP; la app no puede borra
 - [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
+- [[README-APP (md)]]
+- [[api-gestor (php)]]
 - [[crear-usuario (php)]]
 - [[diccionario]]
 - [[evidencia (php)]]

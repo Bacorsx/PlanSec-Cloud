@@ -25,6 +25,6 @@ Cifrado en reposo: volumen LUKS2 montado en /respaldos (destino de los respaldos
 
 ## Conceptos
 
-[[AWS Academy]] · [[LUKS]] · [[Respaldo cifrado]]
+[[AWS Academy]] · [[Capa de enfoque]] · [[LUKS]] · [[Respaldo cifrado]]
 
 Capa: [[Arquitectura]] · instalador

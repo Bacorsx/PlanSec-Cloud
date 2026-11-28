@@ -8,6 +8,7 @@ tags: [concepto]
 ## Dónde aparece
 
 - [[50-app (sh)]]
+- [[app (js) · informe]]
 - [[diccionario]]
 - [[evidencia (php)]]
 - [[generar]]

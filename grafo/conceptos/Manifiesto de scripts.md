@@ -12,6 +12,7 @@ MANIFIESTO.sha256 + revisar-instalador.sh detectan scripts modificados antes de 
 - [[PASO-A-PASO (md)]]
 - [[README (md) · estudiante]]
 - [[README (md) · generador]]
+- [[README-APP (md)]]
 - [[generar]]
 - [[generar_grafo (py)]]
 - [[revisar-instalador (sh)]]

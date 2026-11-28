@@ -12,6 +12,7 @@ Núcleo de la aplicación del caso — TI3062 NN {{NN}} Vive FUERA del webroot (
 
 - [[README (md) · generador]]
 - [[crear-usuario (php)]]
+- [[api-gestor (php)]]
 - [[api (php)]]
 - [[index (php)]]
 - [[evidencias (sh)]]
@@ -20,7 +21,7 @@ Núcleo de la aplicación del caso — TI3062 NN {{NN}} Vive FUERA del webroot (
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CSRF y CSP]] · [[HTTPS]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]]
+[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CSRF y CSP]] · [[HTTPS]] · [[Roles de la app]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]]
 
 ## Controles NIST
 

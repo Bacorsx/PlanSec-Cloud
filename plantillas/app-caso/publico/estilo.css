@@ -193,3 +193,5 @@ input[type="range"] { accent-color: var(--acento); padding: 0; }
   .dos, .dos.ancho-izq, .equipo { grid-template-columns: 1fr; }
   .ruta { grid-template-columns: 1fr; gap: 4px; } .enlace { height: 30px; }
 }
+
+code.token { display: block; word-break: break-all; padding: 8px; margin: 6px 0; background: var(--sup2); border: 1px dashed var(--borde2); border-radius: 6px; user-select: all; }

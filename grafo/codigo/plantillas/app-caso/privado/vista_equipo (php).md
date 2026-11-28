@@ -14,7 +14,6 @@ Vista "Cómo funciona": equipo de cómputo animado. Cada parte se puede elegir (
 
 ## Lo usan
 
-- [[README (md) · generador]]
 - [[index (php)]]
 
 Capa: [[Arquitectura]] · enfoque

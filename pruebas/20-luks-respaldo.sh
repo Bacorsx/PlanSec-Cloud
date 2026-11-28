@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LUKS en /respaldos, cron de respaldo, restauración probada y P8
 set -uo pipefail
-P="${1:?proyecto}"; source "$P/instalador/config.env"; cd "$P/instalador"
+P="${1:?proyecto}"; source "$P/app-aws/instalador/config.env"; cd "$P/app-aws/instalador"
 ok() { echo -e "\e[32m[OK]\e[0m $*"; }; bad() { echo -e "\e[31m[FALLA]\e[0m $*"; FALLAS=$((FALLAS+1)); }; FALLAS=0
 t() { echo -e "\n\e[1;36m### $*\e[0m"; }
 modprobe dm_crypt 2>/dev/null

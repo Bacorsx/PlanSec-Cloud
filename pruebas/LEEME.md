@@ -5,7 +5,7 @@ Simulan AWS en una sola máquina: una interfaz `aws0` con las IP de web-NN y bd-
 | Script | Qué prueba |
 |---|---|
 | `70-generador.sh` | 15 temáticas × 2 motores: placeholders, `php -l`, `bash -n`, datos y diccionario |
-| `50-app.sh <nn> <motor> <tema>` | App del caso completa: TLS web→bd, HTTPS, CSP/HSTS/cookies, roles, bloqueo, reglas del patrón, API en vivo, CSV, AU-9, XSS, AC-2 y exportar evidencia |
+| `50-app.sh <nn> <motor> <tema>` | App del caso completa: TLS web→bd, HTTPS, CSP/HSTS/cookies, roles, bloqueo, reglas del patrón, API en vivo, CSV, AU-9, XSS, AC-2 y lectura del gestor con token (api-gestor: 401, CORS por origen, hash, auditoría, revocación) |
 | `55-matriz.sh` | `50-app.sh` en 8 combinaciones (5 patrones, MariaDB y PostgreSQL) |
 | `20-luks-respaldo.sh <proyecto>` | LUKS en `/respaldos`, cron, respaldo, restauración y P8 |
 | `30-hardening.sh <proyecto> <web\|bd>` | Endurecimiento, SSH real, TOTP real, P5–P7 y firewall |

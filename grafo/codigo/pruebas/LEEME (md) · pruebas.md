@@ -24,7 +24,7 @@ archivo: pruebas/LEEME.md
 
 ## Conceptos
 
-[[Diccionario]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[Paquete de evidencia]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[auditd]]
+[[Diccionario]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[auditd]]
 
 ## Controles NIST
 

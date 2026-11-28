@@ -16,8 +16,9 @@
     grafico: "{{GRAFICO}}",
     pdfEstilo: "{{PDF_ESTILO}}",
     rgb: [{{RGB}}],
-    dataFile: "data/proyecto-{{NN}}.json",
-    dicFile: "data/diccionario-{{NN}}.json",
+    dataFile: "../data/proyecto-{{NN}}.json",
+    dicFile: "../data/diccionario-{{NN}}.json",
+    appUrlDefecto: "",
     storageKey: "ti3062-{{NN}}-proyecto"
   };
 </script>
@@ -43,7 +44,6 @@
   <main id="contenido" tabindex="-1"></main>
 
   <input type="file" id="input-importar" accept="application/json,.json" hidden>
-  <input type="file" id="input-evidencia" accept="application/json,.json" hidden>
 
   <!-- jsPDF va en el repositorio (vendor/) para generar el PDF aunque la CDN no responda; la CDN queda de respaldo -->
   <script src="vendor/jspdf.umd.min.js"></script>

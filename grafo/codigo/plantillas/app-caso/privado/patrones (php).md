@@ -11,6 +11,7 @@ Reglas de negocio según el patrón de la temática (inventario, reservas, prest
 ## Lo usan
 
 - [[README (md) · generador]]
+- [[api-gestor (php)]]
 - [[api (php)]]
 - [[index (php)]]
 

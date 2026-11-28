@@ -20,6 +20,6 @@ Hardening + P5, P6, P7 con SSH real, TOTP real (oathtool) y auditd Uso: bash 30-
 
 ## Conceptos
 
-[[Endurecimiento del SO]] · [[Firewall de host]] · [[MFA TOTP]] · [[Pruebas P1–P13]] · [[auditd]]
+[[Capa de enfoque]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[MFA TOTP]] · [[Pruebas P1–P13]] · [[auditd]]
 
 Capa: [[Arquitectura]] · pruebas
