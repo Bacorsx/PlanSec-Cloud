@@ -1,10 +1,11 @@
 /* Sistema de gestión, planificación y generación del informe — TI3062
- * Todo el contenido vive en el objeto `datos` (localStorage + JSON exportable).
+ * Todo el contenido vive en el objeto `datos` (IndexedDB del navegador + JSON exportable; localStorage solo de respaldo).
  * El PDF se arma SOLO desde `datos`: no hay textos del informe fijos en el código. */
 'use strict';
 const CFG = window.CFG;
 let datos = null;
 let moduloActual = 'resumen';
+let migrarLocal = false;   // datos de una versión anterior guardados en localStorage
 let dic = null;   // diccionario de la plantilla (data/diccionario-NN.json): controles e información base sugerida
 
 /* ---------------- Esquema de módulos ---------------- */
@@ -134,13 +135,60 @@ function completarDatos() {
 }
 function plantilla(t, v) { return String(t || '').replace(/\{(\w+)\}/g, (s, k) => (v[k] != null ? v[k] : s)); }
 
-function guardar() {
+/* ---------------- Persistencia: IndexedDB (cientos de MB, aguanta todas las capturas); localStorage solo si IndexedDB falla ---------------- */
+const IDB = { base: CFG.storageKey, almacen: 'proyecto' };
+function idbAbrir() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('IndexedDB no disponible')); return; }
+    const r = indexedDB.open(IDB.base, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB.almacen);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGuardar(texto) {
+  const db = await idbAbrir();
   try {
-    localStorage.setItem(CFG.storageKey, JSON.stringify(datos));
-    $('#estado-guardado').textContent = 'Guardado ' + new Date().toLocaleTimeString();
-  } catch (e) {
-    $('#estado-guardado').textContent = '⚠ Sin espacio local: exporta el JSON';
-  }
+    await new Promise((res, rej) => {
+      const tx = db.transaction(IDB.almacen, 'readwrite');
+      tx.objectStore(IDB.almacen).put(texto, CFG.storageKey);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  } finally { db.close(); }
+}
+async function idbLeer() {
+  const db = await idbAbrir();
+  try {
+    return await new Promise((res, rej) => {
+      const r = db.transaction(IDB.almacen, 'readonly').objectStore(IDB.almacen).get(CFG.storageKey);
+      r.onsuccess = () => res(r.result ?? null); r.onerror = () => rej(r.error);
+    });
+  } finally { db.close(); }
+}
+const LIMITE_PAGES = 20 * 1048576;   // Cloudflare Pages no publica archivos de más de 25 MiB: se avisa con margen
+function megas(texto) { return (texto.length < 1048576 ? Math.ceil(texto.length / 1024) + ' KB' : (texto.length / 1048576).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' MB') + (texto.length > LIMITE_PAGES ? ' ⚠ cerca del límite de Cloudflare Pages' : ''); }
+
+let colaGuardado = Promise.resolve();
+function guardar() {
+  const texto = JSON.stringify(datos);
+  const chip = $('#estado-guardado');
+  colaGuardado = colaGuardado.then(async () => {
+    try {
+      await idbGuardar(texto);
+      try { localStorage.removeItem(CFG.storageKey); } catch (e) { /* sin acceso a localStorage */ }
+      chip.textContent = `Guardado ${new Date().toLocaleTimeString()} · ${megas(texto)}`;
+      chip.title = 'Guardado en este navegador (IndexedDB). Exporta el JSON para versionarlo en el repositorio.';
+    } catch (e) {
+      try {
+        localStorage.setItem(CFG.storageKey, texto);
+        chip.textContent = `Guardado ${new Date().toLocaleTimeString()} · ${megas(texto)} (localStorage)`;
+      } catch (e2) {
+        chip.textContent = '⚠ No se pudo guardar en el navegador: exporta el JSON ahora';
+        aviso('⚠ No se pudo guardar en el navegador. Exporta el JSON para no perder cambios.');
+      }
+    }
+  });
+  return colaGuardado;
 }
 
 async function cargarDiccionario() {
@@ -197,9 +245,12 @@ function importarEvidencia(file) {
 }
 
 async function cargar() {
+  let texto = null;
+  try { texto = await idbLeer(); } catch (e) { texto = null; }
+  if (texto) { try { datos = JSON.parse(texto); return; } catch (e) { /* dato dañado: se intenta lo siguiente */ } }
   let local = null;
   try { local = JSON.parse(localStorage.getItem(CFG.storageKey) || 'null'); } catch (e) { local = null; }
-  if (local) { datos = local; return; }
+  if (local) { datos = local; migrarLocal = true; return; }   // versión anterior: se pasa a IndexedDB al iniciar
   try {
     const r = await fetch(CFG.dataFile, { cache: 'no-store' });
     datos = await r.json();
@@ -517,10 +568,10 @@ function comprimirImagen(file) {
     fr.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 1280, s = Math.min(1, max / Math.max(img.width, img.height));
+        const max = 1440, s = Math.min(1, max / Math.max(img.width, img.height));   // texto de terminal legible sin inflar el JSON
         const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', 0.72));
+        res(c.toDataURL('image/jpeg', 0.7));
       };
       img.onerror = rej; img.src = fr.result;
     };
@@ -592,6 +643,8 @@ document.addEventListener('click', (e) => {
 });
 
 function exportar() {
+  const n = JSON.stringify(datos).length;
+  if (n > LIMITE_PAGES && !confirm(`El proyecto pesa ${(n / 1048576).toFixed(1)} MB. Cloudflare Pages no publica archivos de más de 25 MiB: recorta las capturas a la zona relevante o quita las repetidas. ¿Exportar igual?`)) return;
   const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `proyecto-${CFG.nn}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -775,4 +828,4 @@ function generarPDF() {
 }
 
 /* ---------------- Inicio ---------------- */
-Promise.all([cargar(), cargarDiccionario()]).then(() => { completarDatos(); render(); });
+Promise.all([cargar(), cargarDiccionario()]).then(() => { completarDatos(); render(); if (migrarLocal) guardar(); });
