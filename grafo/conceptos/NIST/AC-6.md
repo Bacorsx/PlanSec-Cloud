@@ -15,7 +15,8 @@ Otorgar solo los privilegios necesarios para cada función.
 ## Dónde aparece en el código
 
 - [[01-hardening (sh)]]
-- [[PASO-A-PASO (md)]]
+- [[api_rest (php)]]
+- [[capturas (sh)]]
 - [[diccionario]]
 - [[generar]]
 - [[generar_grafo (py)]]

@@ -1,22 +1,21 @@
 ---
 tags: [concepto]
 ---
-# AWS Academy
+# Cifrado EBS e IMDSv2
 
-Learner Lab: sin IAM ni CloudTrail, sesiones que detienen las instancias.
+Discos cifrados y metadatos solo con token, para que un SSRF no obtenga credenciales.
 
 ## Dónde aparece
 
 - [[01-crear-infra (sh)]]
-- [[02-luks-respaldos (sh)]]
-- [[05-tras-reinicio (sh)]]
+- [[75-instalador-aws (sh)]]
 - [[GUIA-AWS-MANUAL (md)]]
+- [[LEEME (md)]]
 - [[PASO-A-PASO (md)]]
 - [[README (md) · generador]]
-- [[catalogo]]
-- [[diccionario]]
+- [[capturas-aws (sh)]]
+- [[config (env)]]
 - [[generar]]
 - [[generar_grafo (py)]]
-- [[lambda-snapshots (py)]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

@@ -6,7 +6,7 @@ archivo: plantillas/app-caso/publico/api.php
 
 API en vivo (JSON) — la consulta app.js cada 5 s. Exige sesión y NO renueva el tiempo de inactividad (AC-12).
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/app-caso/publico/api.php>)
+[Abrir el archivo](<../../../../../plantillas/app-caso/publico/api.php>)
 
 ## Usa
 
@@ -16,7 +16,6 @@ API en vivo (JSON) — la consulta app.js cada 5 s. Exige sesión y NO renueva e
 
 ## Lo usan
 
-- [[README (md) · generador]]
 - [[README-APP (md)]]
 - [[app (js) · enfoque]]
 - [[index (php)]]

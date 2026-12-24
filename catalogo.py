@@ -1,16 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Catálogo de variantes del generador TI3062.
+"""Catálogo de opciones de PlanSec-Cloud: rubros, motores, firewalls, zonas, colores y proveedor alternativo.
 
-Cada estudiante recibe una combinación distinta (según su NN, nombre y semilla):
-temática del caso, tablas, paleta, tipografía, distribución, nombres de grupos,
-motor de BD, firewall, proveedor alternativo, controles NIST, riesgos y mejoras.
+El primer elemento de cada lista es el valor por defecto; el resto se elige con las opciones de generar.py.
 """
 
-# Temáticas del caso (patrones de negocio y vocabulario): ver temas.py
+# Temáticas (patrones de negocio y vocabulario): ver temas.py
 from temas import TEMAS, RF_PATRON  # noqa: E402,F401
 
 # ---------------------------------------------------------------------------
-# Apariencia del sistema de gestión (Cloudflare Pages) y de la app del caso
+# Apariencia del sistema de gestión (Cloudflare Pages) y de la app
 # ---------------------------------------------------------------------------
 PALETAS = [
     {"nombre": "Océano", "primario": "#0f5c8c", "acento": "#16a3b8", "fondo": "#f4f8fb", "superficie": "#ffffff", "texto": "#14212b", "dark_fondo": "#0b141b", "dark_superficie": "#13212c", "dark_texto": "#e3edf3", "rgb": [15, 92, 140]},
@@ -23,33 +21,9 @@ PALETAS = [
     {"nombre": "Turquesa", "primario": "#0e7c7b", "acento": "#f4a259", "fondo": "#f2f9f8", "superficie": "#ffffff", "texto": "#132625", "dark_fondo": "#0a1514", "dark_superficie": "#132321", "dark_texto": "#e0f0ee", "rgb": [14, 124, 123]},
 ]
 
-FUENTES = [
-    ("Inter", "Inter:wght@400;600;700"),
-    ("Poppins", "Poppins:wght@400;600;700"),
-    ("Nunito", "Nunito:wght@400;600;800"),
-    ("IBM Plex Sans", "IBM+Plex+Sans:wght@400;600;700"),
-    ("Work Sans", "Work+Sans:wght@400;600;700"),
-    ("Source Sans 3", "Source+Sans+3:wght@400;600;700"),
-    ("Manrope", "Manrope:wght@400;600;800"),
-    ("Rubik", "Rubik:wght@400;600;700"),
-]
-
-LAYOUTS = ["lateral-izq", "lateral-der", "superior"]
-ESTILOS_TARJETA = ["redondeada", "recta", "sombra", "borde"]
-ESTILOS_GRAFICO = ["barras", "dona", "anillos"]
-ESTILOS_PDF = ["banda", "linea", "caja"]
-
-NOMBRES_SISTEMA = [
-    "Gestor de Proyecto Cloud", "Bitácora Segura", "PlanSec Cloud", "Centro de Control del Proyecto",
-    "Consola de Proyecto Integrador", "Tablero de Seguridad Cloud", "Gestión Integral TI3062", "Proyecto Seguro AWS",
-]
-
 # Nombres de grupos/usuarios funcionales (sufijo NN se agrega después)
 NOMBRES_GRUPOS = [
     {"admin": "sysadmin", "dev": "desarrollo", "audit": "auditoria", "u_admin": "adm", "u_dev": "dev", "u_audit": "aud"},
-    {"admin": "administracion", "dev": "devs", "audit": "auditores", "u_admin": "admin", "u_dev": "desa", "u_audit": "audit"},
-    {"admin": "ops", "dev": "dev", "audit": "audit", "u_admin": "usr_admin", "u_dev": "usr_dev", "u_audit": "usr_aud"},
-    {"admin": "g_admin", "dev": "g_desarrollo", "audit": "g_auditoria", "u_admin": "sysop", "u_dev": "coder", "u_audit": "revisor"},
 ]
 
 MOTORES = [
@@ -60,9 +34,9 @@ MOTORES = [
 FIREWALLS = ["ufw", "nftables"]
 
 ZONAS = [
-    ("us-east-1a", "Es la zona con mayor catálogo de tipos de instancia en N. Virginia y la que AWS Academy usa por defecto; se fija en ambas subredes para que web y BD queden en la misma AZ y la latencia interna sea mínima."),
+    ("us-east-1a", "Es la zona con mayor catálogo de tipos de instancia en N. Virginia de us-east-1; se fija en ambas subredes para que web y BD queden en la misma AZ y la latencia interna sea mínima."),
     ("us-east-1b", "Se fija explícitamente para que web-NN y bd-NN compartan AZ (sin costo de transferencia entre zonas y con menor latencia), dejando us-east-1a como zona candidata para una réplica futura."),
-    ("us-east-1c", "Se elige una AZ distinta a la predeterminada para reducir la concentración con otros laboratorios del curso y se documenta us-east-1a como destino de recuperación desde snapshots."),
+    ("us-east-1c", "Se elige una AZ distinta a la predeterminada para no concentrarse en la zona más usada y se documenta us-east-1a como destino de recuperación desde snapshots."),
 ]
 
 # Proveedor alternativo para el análisis multicloud
@@ -72,7 +46,7 @@ PROVEEDORES_ALT = [
      "disponibilidad": "SLA 99,9% con disco Premium SSD; Availability Zones y Availability Sets",
      "fuente": "https://azure.microsoft.com/es-es/pricing/calculator/",
      "beneficios": "Integración con Entra ID y Microsoft 365; cifrado en reposo activado por defecto",
-     "limitaciones": "Crédito estudiantil distinto a AWS Academy; curva de aprendizaje de la consola",
+     "limitaciones": "Precios y licencias distintos a AWS; curva de aprendizaje de la consola",
      "riesgos": "Dependencia de identidad Microsoft; costos de IP pública y discos administrados"},
     {"nombre": "Google Cloud", "servicio": "Compute Engine e2-micro + VPC con subred privada y reglas de firewall",
      "seguridad": "Firewall por etiquetas de red, IAM granular, OS Login con 2FA, cifrado en reposo por defecto",

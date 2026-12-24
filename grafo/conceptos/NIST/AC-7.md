@@ -15,12 +15,13 @@ Limitar los intentos de ingreso fallidos y bloquear la cuenta.
 ## Dónde aparece en el código
 
 - [[50-app (sh)]]
-- [[README (md) · generador]]
+- [[api_rest (php)]]
 - [[app (js) · informe]]
 - [[diccionario]]
 - [[evidencia (php)]]
 - [[generar]]
 - [[generar_grafo (py)]]
+- [[index (php)]]
 - [[nucleo (php)]]
 
 Ver [[Diccionario del proyecto]]

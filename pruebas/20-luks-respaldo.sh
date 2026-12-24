@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # LUKS en /respaldos, cron de respaldo, restauración probada y P8
 set -uo pipefail
-P="${1:?proyecto}"; source "$P/app-aws/instalador/config.env"; cd "$P/app-aws/instalador"
+P="${1:?proyecto}"; source "$P/app-aws/instalador/config.env"; cd "$P/app-aws/instalador" || exit 1
 ok() { echo -e "\e[32m[OK]\e[0m $*"; }; bad() { echo -e "\e[31m[FALLA]\e[0m $*"; FALLAS=$((FALLAS+1)); }; FALLAS=0
 t() { echo -e "\n\e[1;36m### $*\e[0m"; }
 modprobe dm_crypt 2>/dev/null
 # Limpieza de una corrida anterior
 mountpoint -q /respaldos && umount /respaldos; cryptsetup close "respaldos_$NN" 2>/dev/null
-IMG=/var/lib/ti3062/respaldos-$NN.luks; mkdir -p /var/lib/ti3062; rm -f $IMG; fallocate -l 64M $IMG
+IMG=/var/lib/plansec/respaldos-$NN.luks; mkdir -p /var/lib/plansec; rm -f $IMG; fallocate -l 64M $IMG
 CLAVE='Frase-LUKS-de-prueba-2026'
 
 t "Seguridad: rechaza un disco con datos"
@@ -31,13 +31,13 @@ cryptsetup isLuks "$IMG" && ok "cabecera LUKS2 ($(cryptsetup luksDump $IMG | gre
 
 t "bd/03-respaldo-cron.sh"
 bash bd/03-respaldo-cron.sh > /tmp/resp.log 2>&1 && ok "respaldo ejecutado" || { bad "respaldo"; tail -10 /tmp/resp.log; }
-cat /etc/cron.d/ti3062-respaldo
-[[ $(awk '{print NF}' /etc/cron.d/ti3062-respaldo) -ge 7 ]] && ok "cron diario válido: $(cut -d' ' -f1-5 /etc/cron.d/ti3062-respaldo)" || bad "cron"
+cat /etc/cron.d/plansec-respaldo
+[[ $(awk '{print NF}' /etc/cron.d/plansec-respaldo) -ge 7 ]] && ok "cron diario válido: $(cut -d' ' -f1-5 /etc/cron.d/plansec-respaldo)" || bad "cron"
 ULT=$(ls -1t /respaldos/*.sql.gz | head -1); zcat "$ULT" | grep -q "Prueba padre" && ok "el respaldo contiene los datos insertados" || bad "respaldo sin datos"
 sha256sum -c "$ULT.sha256" >/dev/null && ok "checksum sha256" || bad "checksum"
 
 t "Respaldo NO se escribe si /respaldos no está montado"
-umount /respaldos; /usr/local/sbin/respaldo-ti3062.sh 2>/dev/null; [[ $? -ne 0 ]] && ok "falla controlada y registra en syslog" || bad "escribió fuera del volumen"
+umount /respaldos; /usr/local/sbin/respaldo-plansec.sh 2>/dev/null; [[ $? -ne 0 ]] && ok "falla controlada y registra en syslog" || bad "escribió fuera del volumen"
 mount /dev/mapper/respaldos_$NN /respaldos
 
 t "bd/04-probar-restauracion.sh"

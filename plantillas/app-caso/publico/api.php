@@ -1,7 +1,7 @@
 <?php
 /* API en vivo (JSON) — la consulta app.js cada 5 s. Exige sesión y NO renueva el tiempo de inactividad (AC-12). */
 declare(strict_types=1);
-$PRIV = getenv('TI3062_PRIV') ?: __DIR__ . '/../ti3062';
+$PRIV = getenv('PLANSEC_PRIV') ?: __DIR__ . '/../plansec';
 require $PRIV . '/nucleo.php';
 require $PRIV . '/patrones.php';
 cabeceras();
@@ -19,7 +19,7 @@ try {
         'https' => es_https(),
     ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
-    error_log('[ti3062] api: ' . $e->getMessage());
+    error_log('[plansec] api: ' . $e->getMessage());
     http_response_code(503);
     echo json_encode(['error' => 'bd', 'canal' => ['ok' => false]]);
 }

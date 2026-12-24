@@ -1,26 +1,32 @@
-# gestor · Sistema de gestión del proyecto ti3062-{{NN}}
+# Gestor · plansec-{{NN}}
 
-Aplicación web estática que reemplaza al informe: gestión, planificación, controles NIST, implementación, validación y **generación del PDF** desde los datos. Se publica en https://ti3062-{{NN}}.pages.dev (Cloudflare Pages; el `index.html` de la raíz redirige aquí).
-
-Es una aplicación separada de la app del caso (`../app-aws/`): no comparte código, sesión ni base de datos con ella.
+Sitio estático que registra planificación, requerimientos, controles NIST SP 800-53, implementación, pruebas, hallazgos y riesgos de {{EMPRESA}}, y genera el informe en PDF desde esos datos.
 
 ## Datos
 
-- `../data/proyecto-{{NN}}.json`: datos del proyecto. Se cargan al primer ingreso; después se guardan en el navegador (IndexedDB). **Exportar JSON** y reemplazar este archivo para versionarlos.
-- `../data/diccionario-{{NN}}.json`: controles NIST y textos sugeridos.
-- `vendor/`: jsPDF y jsPDF-AutoTable locales.
+- `../data/proyecto-{{NN}}.json` se carga en el primer ingreso. Después los cambios quedan en el navegador (IndexedDB). Usa **Exportar JSON** para guardarlos fuera de él.
+- `../data/diccionario-{{NN}}.json` trae los controles y textos sugeridos. Lo precargado aparece como «borrador» hasta que alguien lo revisa.
+- El JSON exportado incluye las capturas y puede mostrar IP o nombres de usuario. Revísalo antes de subirlo a un repositorio público.
 
-## Conexión en vivo con la app de AWS
+## Leer la evidencia de la app
 
-1. En la app (https://&lt;IP_ELASTICA&gt;/), como administrador: **Usuarios → Acceso del gestor → Crear token** y copiarlo.
-2. En el gestor: **Validación y cierre → Conexión con la app de AWS**, pegar la URL de la app y el token.
-3. Si la app usa certificado autofirmado, pulsar **Abrir la app (aceptar certificado)** una vez en el mismo navegador.
-4. **Leer evidencia de la app**: muestra una vista previa y completa *Obtenido* en las pruebas medidas (sin sobrescribir lo escrito) y agrega un registro a la bitácora. El **Resumen** muestra el estado en vivo de la app.
+1. En la app, como administrador: **Usuarios → Acceso del gestor → Crear token**.
+2. En el gestor: **Validación y cierre → Conexión con la app de AWS**. Pega la URL y el token.
+3. Si el certificado es autofirmado, pulsa **Abrir la app (aceptar certificado)** una vez.
+4. **Leer evidencia de la app** muestra una vista previa y completa solo los resultados vacíos.
 
-La URL y el token se guardan solo en este navegador (localStorage). No se exportan en el JSON ni se suben al repositorio.
+La URL queda en el navegador. El token queda solo en la pestaña y se borra al cerrarla. Ninguno va al JSON.
 
 | Mensaje | Causa |
 |---|---|
-| No hubo respuesta de la app | Laboratorio detenido, IP elástica distinta o certificado sin aceptar |
-| La app rechazó el token | Token mal copiado o revocado: crear uno nuevo |
-| La app no permite leer desde este origen | Agregar el origen del gestor a `gestor_origen` en `/etc/ti3062/app.ini` |
+| No hubo respuesta de la app | Instancias detenidas, IP distinta o certificado sin aceptar |
+| La app rechazó el token | Token mal copiado, vencido o revocado |
+| La app no permite leer desde este origen | Falta agregar el origen del gestor a `gestor_origen` en `/etc/plansec/app.ini` |
+
+## Capturas automáticas
+
+`capturas.sh` (en cada servidor) y `capturas-aws.sh` (en CloudShell) guardan en JSON la salida real de los comandos de evidencia, con servidor, fecha y SHA-256. **Implementación → Importar capturas automáticas** dibuja cada salida como imagen y la pone en su fila. Nunca cambia el resultado de una prueba: eso lo decide quien revisa.
+
+## Seguridad
+
+`../_headers` define una CSP sin scripts en línea ni recursos de terceros. Se aplica en Cloudflare Pages; en otro hosting hay que configurar las mismas cabeceras.

@@ -1,4 +1,4 @@
-/* Sistema de gestión, planificación y generación del informe — TI3062
+/* Sistema de gestión, planificación y generación del informe — PlanSec
  * Todo el contenido vive en el objeto `datos` (IndexedDB del navegador + JSON exportable; localStorage solo de respaldo).
  * El PDF se arma SOLO desde `datos`: no hay textos del informe fijos en el código. */
 'use strict';
@@ -34,7 +34,7 @@ const MODULOS = [
     { tipo: 'gantt' }] },
   { id: 'problema', titulo: 'Problemática y requerimientos', bloques: [
     { tipo: 'obj', ruta: 'problema', titulo: 'Contexto', campos: [
-      { k: 'titulo', l: 'Título del caso' }, { k: 'contexto', l: 'Contexto', t: 'area' },
+      { k: 'titulo', l: 'Título' }, { k: 'contexto', l: 'Contexto', t: 'area' },
       { k: 'actores', l: 'Actores (uno por línea)', t: 'lista' }, { k: 'procesos', l: 'Procesos afectados (uno por línea)', t: 'lista' },
       { k: 'necesidades', l: 'Necesidades críticas (una por línea)', t: 'lista' }, { k: 'impacto', l: 'Impacto en usuarios y datos', t: 'area' }] },
     { tipo: 'arr', ruta: 'caracteristicas', titulo: 'Características clave (3 a 5)', cols: [
@@ -63,10 +63,11 @@ const MODULOS = [
   { id: 'implementacion', titulo: 'Implementación', bloques: [
     { tipo: 'obj', ruta: 'infra', titulo: 'Topología', campos: [
       { k: 'vpc', l: 'VPC' }, { k: 'cidr', l: 'CIDR VPC' }, { k: 'publica', l: 'Subred pública' }, { k: 'privada', l: 'Subred privada' },
-      { k: 'web', l: 'Instancia web' }, { k: 'bd', l: 'Instancia BD' }, { k: 'motor', l: 'Motor de BD' }, { k: 'appUrl', l: 'URL de la app del caso' }] },
+      { k: 'web', l: 'Instancia web' }, { k: 'bd', l: 'Instancia BD' }, { k: 'motor', l: 'Motor de BD' }, { k: 'appUrl', l: 'URL de la app' }] },
     { tipo: 'topologia' },
     { tipo: 'arr', ruta: 'sg', titulo: 'Security Groups y firewall de host', cols: [
       { k: 'grupo', l: 'SG' }, { k: 'puerto', l: 'Puerto' }, { k: 'origen', l: 'Origen' }, { k: 'host', l: 'Regla firewall host' }, { k: 'justificacion', l: 'Justificación', t: 'area' }] },
+    { tipo: 'capturas' },
     { tipo: 'arr', ruta: 'bitacora', titulo: 'Bitácora de implementación', ayuda: 'Cada configuración con fecha, responsable, comando y evidencia (sin llaves privadas, secretos MFA, QR ni códigos de emergencia).', cols: [
       { k: 'fecha', l: 'Fecha', t: 'date' }, { k: 'area', l: 'Área', t: AREAS }, { k: 'configuracion', l: 'Configuración', t: 'area' }, { k: 'comando', l: 'Comando / archivo', t: 'area' },
       { k: 'responsable', l: 'Responsable', t: 'persona' }, { k: 'ref', l: 'Tarea / control' }, { k: 'evidencia', l: 'Título evidencia' }, { k: 'descripcion', l: 'Descripción / justificación', t: 'area' }, { k: 'imagen', l: 'Captura', t: 'img' }] }] },
@@ -90,21 +91,21 @@ const MODULOS = [
     { tipo: 'obj', ruta: 'cierre', titulo: 'Conclusiones', campos: [{ k: 'conclusion', l: 'Conclusión', t: 'area' }, { k: 'aprendizajes', l: 'Aprendizajes', t: 'area' }] }] },
   { id: 'informe', titulo: 'Contenido del informe', bloques: [
     { tipo: 'obj', ruta: 'informe', titulo: 'Portada', ayuda: 'Todo lo que aparece en el PDF sale de estos campos y de los demás módulos: no hay textos fijos en el código.', campos: [
-      { k: 'titulo', l: 'Título del informe' }, { k: 'subtitulo', l: 'Subtítulo (bajo el título)' }, { k: 'asignatura', l: 'Código y nombre de la asignatura' },
+      { k: 'titulo', l: 'Título del informe' }, { k: 'subtitulo', l: 'Subtítulo (bajo el título)' }, { k: 'asignatura', l: 'Línea bajo el título' },
       { k: 'mostrarEquipo', l: 'Mostrar integrantes en la portada', t: ['Sí', 'No'] }, { k: 'estado', l: 'Texto de estado al generar (usa {avance} {completadas} {tareas} {controlesImpl} {controlesTot} {aprobadas} {pruebasTot} {riesgos} {hallazgos})', t: 'area' }] },
     { tipo: 'obj', ruta: 'informe', titulo: 'Introducción', campos: [
       { k: 'incluirIntro', l: 'Incluir introducción', t: ['Sí', 'No'] }, { k: 'introTitulo', l: 'Título de la introducción' },
-      { k: 'proposito', l: 'Propósito general del proyecto', t: 'area' }, { k: 'alcance', l: 'Alcance del trabajo', t: 'area' }, { k: 'escenario', l: 'Escenario o problema entregado por el docente', t: 'area' }] },
+      { k: 'proposito', l: 'Propósito general del proyecto', t: 'area' }, { k: 'alcance', l: 'Alcance del trabajo', t: 'area' }, { k: 'escenario', l: 'Escenario o problema de la empresa', t: 'area' }] },
     { tipo: 'obj', ruta: 'informe', titulo: 'Secciones del documento', ayuda: 'Título de cada sección y un párrafo introductorio opcional (se imprime bajo el título).', campos: [1, 2, 3, 4, 5, 6, 7].flatMap((n) => [
       { k: 'sec' + n, l: `Sección ${n}: título` }, { k: 'intro' + n, l: `Sección ${n}: párrafo introductorio`, t: 'area' }]) },
     { tipo: 'obj', ruta: 'informe', titulo: 'Referencias y pie de página', campos: [
       { k: 'incluirRef', l: 'Incluir referencias', t: ['Sí', 'No'] }, { k: 'refTitulo', l: 'Título de la sección de referencias' },
-      { k: 'referencias', l: 'Referencias (una por línea)', t: 'lista' }, { k: 'pie', l: 'Pie de página (usa {estudiante} {nn} {sistema})' }] }] },
+      { k: 'referencias', l: 'Referencias (una por línea)', t: 'lista' }, { k: 'pie', l: 'Pie de página (usa {empresa} {nn} {sistema})' }] }] },
   { id: 'diccionario', titulo: 'Diccionario', bloques: [{ tipo: 'diccionario' }] },
   { id: 'documento', titulo: 'Documento y datos', bloques: [
     { tipo: 'obj', ruta: 'meta', titulo: 'Portada', campos: [
-      { k: 'estudiante', l: 'Estudiante' }, { k: 'nn', l: 'Número de lista (NN)' }, { k: 'carrera', l: 'Carrera' }, { k: 'sede', l: 'Sede' },
-      { k: 'docente', l: 'Docente' }, { k: 'urlSistema', l: 'URL del sistema' }, { k: 'urlRepo', l: 'URL del repositorio' }] },
+      { k: 'empresa', l: 'Empresa' }, { k: 'nn', l: 'Código del despliegue (NN)' }, { k: 'rubro', l: 'Rubro' }, { k: 'responsable', l: 'Responsable' },
+      { k: 'urlSistema', l: 'URL del sistema' }, { k: 'urlRepo', l: 'URL del repositorio' }] },
     { tipo: 'herramientas' }] },
 ];
 
@@ -119,17 +120,17 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 function completarDatos() {
   const m = datos.meta || (datos.meta = {});
   if (!Array.isArray(datos.personal) || !datos.personal.length) {
-    datos.personal = ROLES.map((r, i) => ({ id: 'P' + (i + 1), nombre: m.estudiante || '', cargo: { 'Administración': 'Administrador de infraestructura', 'Desarrollo': 'Desarrollador de la aplicación', 'Auditoría': 'Auditor de seguridad' }[r], rol: r, correo: '', responsabilidades: '' }));
+    datos.personal = ROLES.map((r, i) => ({ id: 'P' + (i + 1), nombre: m.responsable || '', cargo: { 'Administración': 'Administrador de infraestructura', 'Desarrollo': 'Desarrollador de la aplicación', 'Auditoría': 'Auditor de seguridad' }[r], rol: r, correo: '', responsabilidades: '' }));
   }
   const inf = datos.informe || (datos.informe = {});
   const def = {
-    titulo: 'Proyecto Integrador de Seguridad en Infraestructura Cloud y Redes', subtitulo: (datos.problema || {}).titulo || '',
-    asignatura: 'TI3062 · Gestión de Seguridad de la Información', mostrarEquipo: 'Sí',
+    titulo: 'Informe de despliegue seguro en AWS', subtitulo: (datos.problema || {}).titulo || '',
+    asignatura: 'Controles NIST SP 800-53 Rev. 5 y evidencia de operación', mostrarEquipo: 'Sí',
     estado: 'Estado al generar: avance {avance}% · {controlesImpl}/{controlesTot} controles implementados · {aprobadas}/{pruebasTot} pruebas aprobadas · {riesgos} riesgos residuales.',
     incluirIntro: 'Sí', introTitulo: 'Introducción', proposito: '', alcance: '', escenario: (datos.problema || {}).contexto || '',
     sec1: '1. Planificación y gestión', sec2: '2. Problemática, requerimientos, dependencias y limitaciones', sec3: '3. Alternativas cloud y selección',
     sec4: '4. Controles NIST SP 800-53 Rev. 5', sec5: '5. Implementación', sec6: '6. Validación', sec7: '7. Evaluación final',
-    incluirRef: 'Sí', refTitulo: 'Referencias', referencias: [], pie: 'TI3062 · {estudiante} · NN {nn} · {sistema}',
+    incluirRef: 'Sí', refTitulo: 'Referencias', referencias: [], pie: 'PlanSec · {empresa} · despliegue {nn} · {sistema}',
   };
   Object.keys(def).forEach((k) => { if (inf[k] == null) inf[k] = def[k]; });
 }
@@ -218,35 +219,41 @@ function borradores() {   // { modulo: cantidad } de filas y campos precargados 
 function pruebasSinEvidencia() { return (datos.pruebas || []).filter((p) => p.estado === 'Aprobada' && (!String(p.obtenido || '').trim() || !p.imagen)); }
 
 /* ---------------- Gestor → app de AWS: lectura en vivo con token de solo lectura ----------------
-   La app de AWS es OTRA aplicación (web-NN). El gestor la lee por https://<app>/api-gestor.php con «Authorization: Bearer».
-   La URL y el token viven solo en este navegador (localStorage): nunca en el JSON exportado ni en el repositorio. */
+   La app de AWS es OTRA aplicación (web-NN). El gestor la lee por https://<app>/api/v1/evidencia con «Authorization: Bearer».
+   La URL queda en localStorage; el token, solo en sessionStorage: se borra al cerrar la pestaña. Ninguno va al JSON exportado ni al repositorio. */
 const CLAVE_CON = CFG.storageKey + '-conexion-app';
 let ultimaLectura = null, leyendo = false, intentoAuto = false;
 function conexion() {
-  let c = {};
-  try { c = JSON.parse(localStorage.getItem(CLAVE_CON) || '{}'); } catch (e) { c = {}; }
-  if (!c.url) { const u = String((datos.infra || {}).appUrl || ''); if (/^https?:\/\/[^<>\s]+$/.test(u)) c.url = u; }
-  return c;
+  let c = {}, token = '';
+  try { c = JSON.parse(localStorage.getItem(CLAVE_CON) || '{}'); token = sessionStorage.getItem(CLAVE_CON) || ''; } catch (e) { c = {}; }
+  if (c.token) { try { localStorage.setItem(CLAVE_CON, JSON.stringify({ url: c.url })); } catch (e) { /* sin almacenamiento */ } }   // versiones anteriores dejaban el token aquí
+  let url = c.url || '';
+  if (!url) { const u = String((datos.infra || {}).appUrl || ''); if (/^https:\/\/[^<>\s]+$/.test(u)) url = u; }
+  return { url, token };
 }
 function guardarConexion(url, token) {
-  try { localStorage.setItem(CLAVE_CON, JSON.stringify({ url: url.trim().replace(/\/+$/, ''), token: token.trim() })); return true; }
+  const u = url.trim().replace(/\/+$/, '');
+  if (u && !/^https:\/\/[^<>\s]+$/.test(u)) { aviso('La URL de la app debe empezar con https://'); return false; }   // el token nunca viaja sin cifrar
+  try { localStorage.setItem(CLAVE_CON, JSON.stringify({ url: u })); sessionStorage.setItem(CLAVE_CON, token.trim()); return true; }
   catch (e) { aviso('No se pudo guardar la conexión en este navegador'); return false; }
 }
 async function leerApp() {
   const c = conexion();
   if (!c.url || !c.token) throw new Error('Configura la URL de la app y el token en Validación y cierre → Conexión con la app de AWS.');
   let r;
-  try { r = await fetch(c.url.replace(/\/+$/, '') + '/api-gestor.php', { headers: { Authorization: 'Bearer ' + c.token }, cache: 'no-store', mode: 'cors' }); }
-  catch (e) { throw new Error('No hubo respuesta de la app. Revisa que el laboratorio esté encendido y abre la URL de la app una vez en este navegador para aceptar su certificado (autofirmado).'); }
+  try { r = await fetch(c.url.replace(/\/+$/, '') + '/api/v1/evidencia', { headers: { Authorization: 'Bearer ' + c.token }, cache: 'no-store', mode: 'cors' }); }
+  catch (e) { throw new Error('No hubo respuesta de la app. Revisa que las instancias estén encendidas y abre la URL de la app una vez en este navegador para aceptar su certificado (autofirmado).'); }
   let d = null; try { d = await r.json(); } catch (e) { d = null; }
-  if (r.status === 401) throw new Error('La app rechazó el token (inválido o revocado). Crea uno nuevo en la app: Usuarios → Acceso del gestor.');
-  if (r.status === 403) throw new Error(`La app no permite leer desde este origen (${location.origin}). Agrégalo en /etc/ti3062/app.ini (gestor_origen) de web-${CFG.nn}.`);
-  if (!r.ok || !d || d.tipo !== 'evidencia-ti3062') throw new Error((d && d.mensaje) || `La app respondió ${r.status}.`);
-  ultimaLectura = Object.assign(d, { _leido: new Date().toLocaleString('es-CL') });
-  return d;
+  if (r.status === 401) throw new Error('La app rechazó el token (inválido, vencido o revocado). Crea uno nuevo en la app: Usuarios → Acceso del gestor.');
+  if (r.status === 429) throw new Error('Demasiadas lecturas seguidas. Espera un minuto.');
+  if (r.status === 403) throw new Error(`La app no permite leer desde este origen (${location.origin}). Agrégalo en /etc/plansec/app.ini (gestor_origen) de web-${CFG.nn}.`);
+  const ev = d && d.dato;
+  if (!r.ok || !ev || ev.tipo !== 'evidencia-plansec') throw new Error((d && d.mensaje) || `La app respondió ${r.status}.`);
+  ultimaLectura = Object.assign(ev, { _leido: new Date().toLocaleString('es-CL') });
+  return ev;
 }
 function aplicarEvidencia(ev) {
-  if (String(ev.nn) !== String((datos.meta || {}).nn || CFG.nn) && !confirm(`La app es del NN ${ev.nn} y este proyecto es el NN ${(datos.meta || {}).nn || CFG.nn}. ¿Usar sus datos igual?`)) return;
+  if (String(ev.nn) !== String((datos.meta || {}).nn || CFG.nn) && !confirm(`La app es del despliegue ${ev.nn} y este proyecto es el ${(datos.meta || {}).nn || CFG.nn}. ¿Usar sus datos igual?`)) return;
   const medidas = (ev.pruebas || []).filter((p) => p.medido);
   const aplicar = medidas.filter((p) => { const t = (datos.pruebas || []).find((x) => x.id === p.id); return t && !String(t.obtenido || '').trim(); });
   const prev = [`Lectura en vivo de ${ev.app} (${ev.servidor}, ${ev.generado}, ${ev.exportado_por})`,
@@ -258,7 +265,7 @@ function aplicarEvidencia(ev) {
   aplicar.forEach((p) => { const t = datos.pruebas.find((x) => x.id === p.id); t.obtenido = p.obtenido; delete t._base; });
   const aud = Object.entries(ev.auditoria || {}).map(([a, v]) => `${a}: ${v.n}`).join(', ');
   asegurar('bitacora', []).push({ fecha: hoy(), area: 'Aplicación', configuracion: `Evidencia leída en vivo desde la app ${ev.app} (${ev.servidor})`,
-    comando: 'Gestor → app de AWS: GET /api-gestor.php (' + ev.exportado_por + ')', responsable: '', ref: 'P1, P9–P13 / SC-8, AC-3, AC-7, AU-9',
+    comando: 'Gestor → app de AWS: GET /api/v1/evidencia (' + ev.exportado_por + ')', responsable: '', ref: 'P1, P9–P13 / SC-8, AC-3, AC-7, AU-9',
     evidencia: `Lectura en vivo ${ev.generado}`, descripcion: `TLS ${ev.canal_bd ? ev.canal_bd.tls + ' ' + ev.canal_bd.cifrado : '-'}; tablas ${Object.entries(ev.tablas || {}).map(([t, n]) => t + '=' + n).join(', ')}; eventos de auditoría: ${aud || 'sin eventos'}.`, imagen: '' });
   guardar(); render(); aviso(`Evidencia aplicada: ${aplicar.length} prueba(s) completada(s)`);
 }
@@ -323,7 +330,7 @@ function evaluarRequisito(q) {
   if (q.tipo === 'evidencia') return (v || []).filter((f) => f.imagen).length >= (q.min || 1);
   return false;
 }
-function chequeoPauta(k) {
+function chequeoMinimo(k) {
   if (dic && Array.isArray(dic.requisitos)) {
     const c = dic.requisitos.map((q) => ({ cond: evaluarRequisito(q), txt: q.txt, modulo: q.modulo }));
     const nombres = (datos.personal || []).map((p) => p.nombre).filter(Boolean);
@@ -386,7 +393,7 @@ function renderResumen() {
   if (CFG.grafico === 'dona') graf = `<div class="tarjeta"><h2>Tareas por estado</h2>${svgDona(tareasSerie)}</div><div class="tarjeta"><h2>Pruebas</h2>${svgDona(pruebasSerie)}</div>`;
   else if (CFG.grafico === 'anillos') graf = `<div class="tarjeta"><h2>Indicadores</h2>${svgAnillos([['Avance', k.avance / 100], ['Controles', k.controlesTot ? k.controlesImpl / k.controlesTot : 0], ['Pruebas OK', k.pruebasTot ? k.aprobadas / k.pruebasTot : 0]])}</div><div class="tarjeta"><h2>Tareas por estado</h2>${svgBarras(tareasSerie)}</div>`;
   else graf = `<div class="tarjeta"><h2>Tareas por estado</h2>${svgBarras(tareasSerie)}</div><div class="tarjeta"><h2>Pruebas</h2>${svgBarras(pruebasSerie)}</div>`;
-  const chk = chequeoPauta(k);
+  const chk = chequeoMinimo(k);
   return `<h1>Panel de resumen</h1><p class="ayuda">Indicadores calculados automáticamente desde los datos registrados.</p>
   <div class="kpis">
     <div class="kpi"><b>${k.avance}%</b><span>Avance (${k.porEstado['Completada'] || 0}/${k.tareas} tareas)</span></div>
@@ -399,9 +406,9 @@ function renderResumen() {
   <div class="graficos" style="margin-top:16px">${graf}</div>
   ${tarjetaApp()}
   ${(() => { const b = borradores(), tot = Object.values(b).reduce((a, n) => a + n, 0); return tot ? `<div class="tarjeta"><h2>Contenido precargado sin revisar (${tot})</h2>
-    <p class="ayuda">Son borradores generados para tu plantilla. Ajústalos a tu infraestructura y evidencia real (auditd, tcpdump, nmap, respaldos) antes de entregar.</p>
+    <p class="ayuda">Son borradores generados por PlanSec. Ajústalos a tu infraestructura y evidencia real (auditd, tcpdump, nmap, respaldos) antes de usar el informe.</p>
     <ul class="chequeo">${Object.entries(b).map(([m, n]) => `<li>⬜ ${esc((MODULOS.find((x) => x.id === m) || {}).titulo || m)}: ${n} <button class="btn mini" data-mod="${esc(m)}">Revisar</button></li>`).join('')}</ul></div>` : ''; })()}
-  <div class="tarjeta"><h2>Cumplimiento mínimo de la pauta${dic ? ' (contenido mínimo del informe)' : ''}</h2><ul class="chequeo">${chk.map((c) => `<li>${c.cond ? '✅' : '⬜'} ${esc(c.txt)}${!c.cond && c.modulo ? ` <button class="btn mini" data-mod="${esc(c.modulo)}">Completar</button>` : ''}</li>`).join('')}</ul></div>`;
+  <div class="tarjeta"><h2>Contenido mínimo del informe</h2><ul class="chequeo">${chk.map((c) => `<li>${c.cond ? '✅' : '⬜'} ${esc(c.txt)}${!c.cond && c.modulo ? ` <button class="btn mini" data-mod="${esc(c.modulo)}">Completar</button>` : ''}</li>`).join('')}</ul></div>`;
 }
 
 function inputCelda(col, valor, ruta, i) {
@@ -502,12 +509,12 @@ function tablaDiccionario(q, fam) {
 function renderDiccionario() {
   if (!dic) return `<div class="tarjeta"><p class="ayuda">No se encontró <code>${esc(CFG.dicFile || 'diccionario')}</code>. El sistema funciona igual, sin sugerencias.</p></div>`;
   const familias = [...new Set(dic.controles.map((c) => c.familia))];
-  const chk = chequeoPauta(indicadores());
+  const chk = chequeoMinimo(indicadores());
   return `<div class="tarjeta"><h2>Controles NIST SP 800-53 Rev. 5 (${dic.controles.length})</h2>
       <p class="ayuda">Adaptados a tu proyecto (${esc(dic.app)}). ★ obligatorio del proyecto · ◆ destacado para tu temática. «Agregar» lo suma a Controles NIST con su riesgo, punto, capa y requerimiento.</p>
       <div class="fila-botones"><input id="dic-buscar" placeholder="Buscar por código, nombre, familia o palabra (ej. SC-, cifrado, sesión)"><select id="dic-familia"><option value="">Todas las familias</option>${familias.map((f) => `<option>${esc(f)}</option>`).join('')}</select></div>
       <div id="dic-resultados">${tablaDiccionario('', '')}</div></div>
-    <div class="tarjeta"><h2>Contenido mínimo del informe</h2><p class="ayuda">De la pauta de la Evaluación 4 y la guía U4.</p><ul class="chequeo">${chk.map((c) => `<li>${c.cond ? '✅' : '⬜'} ${esc(c.txt)}${!c.cond && c.modulo ? ` <button class="btn mini" data-mod="${esc(c.modulo)}">Completar</button>` : ''}</li>`).join('')}</ul></div>
+    <div class="tarjeta"><h2>Contenido mínimo del informe</h2><p class="ayuda">Lo que debe estar registrado para que el informe quede completo.</p><ul class="chequeo">${chk.map((c) => `<li>${c.cond ? '✅' : '⬜'} ${esc(c.txt)}${!c.cond && c.modulo ? ` <button class="btn mini" data-mod="${esc(c.modulo)}">Completar</button>` : ''}</li>`).join('')}</ul></div>
     <div class="tarjeta"><h2>Glosario</h2><dl class="glosario">${(dic.glosario || []).map((g) => `<dt>${esc(g.termino)}</dt><dd>${esc(g.definicion)}</dd>`).join('')}</dl></div>`;
 }
 
@@ -530,8 +537,9 @@ function renderBloque(b) {
     }).join('')}</div>`;
   }
   if (b.tipo === 'diccionario') return renderDiccionario();
+  if (b.tipo === 'capturas') return renderCapturas();
   if (b.tipo === 'evidencia') { const c = conexion(); return `<div class="tarjeta"><h2>Conexión con la app de AWS</h2>
-      <p class="ayuda">La app del caso (app-aws, en web-${esc(CFG.nn)}) es otra aplicación. El gestor la lee en vivo por <code>api-gestor.php</code> con un token de <b>solo lectura</b> que crea el administrador en la app: <i>Usuarios → Acceso del gestor</i>. La URL y el token se guardan solo en este navegador (no en el JSON ni en el repositorio).</p>
+      <p class="ayuda">La app del negocio (app-aws, en web-${esc(CFG.nn)}) es otra aplicación. El gestor la lee en vivo por <code>/api/v1/evidencia</code> con un token de <b>solo lectura</b> que crea el administrador en la app: <i>Usuarios → Acceso del gestor</i>. La URL queda en este navegador. El token queda solo en esta pestaña y se borra al cerrarla. Ninguno va al JSON ni al repositorio.</p>
       <div class="campo"><label>URL de la app (https://IP_ELASTICA)</label><input id="con-url" value="${esc(c.url || '')}" placeholder="https://54.x.x.x"></div>
       <div class="campo"><label>Token de lectura</label><input id="con-token" type="password" value="${esc(c.token || '')}" placeholder="tg_…" autocomplete="off"></div>
       <div class="fila-botones"><button class="btn" data-accion="guardar-con">Guardar conexión</button><button class="btn primario" data-accion="leer-app">Leer evidencia de la app</button>${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Abrir la app (aceptar certificado) ↗</a>` : ''}</div>
@@ -599,9 +607,9 @@ function lecturaAutomatica() {
 }
 function render() {
   renderMenu();
-  $('#nombre-estudiante').textContent = (datos.meta && datos.meta.estudiante) || '';
+  $('#nombre-empresa').textContent = (datos.meta && datos.meta.empresa) || '';
   const url = String((datos.infra || {}).appUrl || ''), ea = $('#enlace-app');
-  if (ea) { const ok = /^https?:\/\/[^<>\s]+$/.test(url); ea.href = ok ? url : '#'; ea.classList.toggle('deshabilitado', !ok); ea.title = ok ? 'Abrir la aplicación del caso (capa de enfoque) en web-' + CFG.nn : 'Registra la URL de la app en Implementación → Topología'; }
+  if (ea) { const ok = /^https?:\/\/[^<>\s]+$/.test(url); ea.href = ok ? url : '#'; ea.classList.toggle('deshabilitado', !ok); ea.title = ok ? 'Abrir la app del negocio en web-' + CFG.nn : 'Registra la URL de la app en Implementación → Topología'; }
   const m = MODULOS.find((x) => x.id === moduloActual);
   $('#contenido').innerHTML = (m.id === 'resumen' ? renderResumen() : `<h1>${esc(m.titulo)}</h1>` + m.bloques.map(renderBloque).join('')) + datalists();
   lecturaAutomatica();
@@ -628,6 +636,7 @@ function comprimirImagen(file) {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.id === 'input-importar') return importarArchivo(el.files[0]);
+  if (el.id === 'input-capturas') { const fs = [...el.files]; el.value = ''; if (fs.length) importarCapturas(fs); return; }
   if (el.dataset.img && el.files[0]) {
     datos[el.dataset.ruta][+el.dataset.i][el.dataset.k] = await comprimirImagen(el.files[0]);
     guardar(); render(); return;
@@ -684,13 +693,14 @@ document.addEventListener('click', (e) => {
   if (acc === 'importar') $('#input-importar').click();
   if (acc === 'guardar-con') { if (guardarConexion($('#con-url').value, $('#con-token').value)) { ultimaLectura = null; render(); aviso('Conexión guardada en este navegador'); } }
   if (acc === 'leer-app' || acc === 'leer-resumen' || acc === 'aplicar-lectura') {
-    if (acc === 'leer-app' && $('#con-url')) guardarConexion($('#con-url').value, $('#con-token').value);
+    if (acc === 'leer-app' && $('#con-url') && !guardarConexion($('#con-url').value, $('#con-token').value)) return;
     if (acc === 'aplicar-lectura' && ultimaLectura) { aplicarEvidencia(ultimaLectura); return; }
     const est = $('#estado-app') || $('#estado-app-res'); if (est) est.textContent = 'Leyendo la app…';
     leyendo = true;
     leerApp().then((ev) => { leyendo = false; if (acc === 'leer-app') aplicarEvidencia(ev); else render(); aviso('App leída en vivo'); })
       .catch((err) => { leyendo = false; const e2 = $('#estado-app') || $('#estado-app-res'); if (e2) e2.textContent = '⚠ ' + err.message; else aviso('⚠ ' + err.message); });
   }
+  if (acc === 'capturas') $('#input-capturas').click();
   if (acc === 'repo') restaurarRepo();
   if (acc === 'tema') { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; }
 });
@@ -764,7 +774,7 @@ function generarPDF() {
   completarDatos();
   const inf = datos.informe, k = indicadores();
   const vars = { avance: k.avance, completadas: k.porEstado['Completada'] || 0, tareas: k.tareas, controlesImpl: k.controlesImpl, controlesTot: k.controlesTot,
-    aprobadas: k.aprobadas, pruebasTot: k.pruebasTot, riesgos: k.riesgos, hallazgos: k.hallazgos, estudiante: meta.estudiante || '', nn: meta.nn || CFG.nn, sistema: CFG.appName };
+    aprobadas: k.aprobadas, pruebasTot: k.pruebasTot, riesgos: k.riesgos, hallazgos: k.hallazgos, empresa: meta.empresa || '', nn: meta.nn || CFG.nn, sistema: CFG.appName };
   const secc = (n) => { titulo(inf['sec' + n] || String(n)); parrafo(inf['intro' + n]); };
   doc.setFillColor(...RGB); doc.rect(0, 0, W, 70, 'F');
   doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
@@ -773,7 +783,7 @@ function generarPDF() {
   doc.setTextColor(20); y = 88; doc.setFontSize(15);
   doc.splitTextToSize(txt(inf.subtitulo), W - 2 * M).forEach((ln) => { doc.text(ln, M, y); y += 7; }); y += 5;
   doc.setFontSize(10.5); doc.setFont('helvetica', 'normal');
-  [['Estudiante', meta.estudiante], ['Número de lista', meta.nn], ['Carrera', meta.carrera], ['Sede', meta.sede], ['Docente', meta.docente],
+  [['Empresa', meta.empresa], ['Rubro', meta.rubro], ['Código', meta.nn], ['Responsable', meta.responsable],
    ['Fecha de generación', new Date().toLocaleString('es-CL')], ['URL del sistema', meta.urlSistema], ['URL del repositorio', meta.urlRepo],
    ['URL de la aplicación', (datos.infra || {}).appUrl]].forEach(([e, v]) => { doc.setFont('helvetica', 'bold'); doc.text(txt(e + ':'), M, y); doc.setFont('helvetica', 'normal'); doc.text(txt(v || '-'), M + 50, y); y += 7; });
   const equipo = (datos.personal || []).filter((x) => x.nombre);
@@ -842,7 +852,7 @@ function generarPDF() {
   secc(5);
   const f = datos.infra || {};
   sub('Topología');
-  tabla(['Componente', 'Valor'], [['VPC', `${f.vpc || ''} ${f.cidr || ''}`], ['Subred pública', f.publica], ['Subred privada', f.privada], ['Instancia web', f.web], ['Instancia BD', f.bd], ['Motor', f.motor], ['App del caso', f.appUrl]].map((r) => r.map((v) => v || '')));
+  tabla(['Componente', 'Valor'], [['VPC', `${f.vpc || ''} ${f.cidr || ''}`], ['Subred pública', f.publica], ['Subred privada', f.privada], ['Instancia web', f.web], ['Instancia BD', f.bd], ['Motor', f.motor], ['App del negocio', f.appUrl]].map((r) => r.map((v) => v || '')));
   salto(70); const x0 = M, y0 = y; doc.setDrawColor(...RGB); doc.setLineDashPattern([2, 1.5], 0); doc.rect(x0, y0, W - 2 * M, 60); doc.setLineDashPattern([], 0);
   doc.setFontSize(9); doc.text(txt(`${f.vpc || ''} ${f.cidr || ''}`), x0 + 3, y0 + 6);
   doc.setDrawColor(46, 139, 87); doc.rect(x0 + 5, y0 + 10, 80, 45); doc.text(txt('Pública ' + (f.publica || '')), x0 + 8, y0 + 16);
@@ -877,7 +887,7 @@ function generarPDF() {
 
   const n = doc.getNumberOfPages();
   for (let i = 2; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(txt(plantilla(inf.pie, vars)), M, 290); doc.text(`${i}/${n}`, W - M, 290, { align: 'right' }); }
-  doc.save(`TI3062_Proyecto_NN${meta.nn || CFG.nn}_${hoy()}.pdf`);
+  doc.save(`PLANSEC_Proyecto_NN${meta.nn || CFG.nn}_${hoy()}.pdf`);
 }
 
 /* ---------------- Inicio ---------------- */

@@ -3,7 +3,7 @@ tags: [concepto]
 ---
 # Pruebas P1–P13
 
-P1–P8 de la pauta y P9–P13 de la app web (TLS, bloqueo, roles, validación, auditoría).
+P1–P8 de infraestructura y P9–P13 de la app web (TLS, bloqueo, roles, validación, auditoría).
 
 ## Dónde aparece
 
@@ -12,11 +12,10 @@ P1–P8 de la pauta y P9–P13 de la app web (TLS, bloqueo, roles, validación, 
 - [[30-hardening (sh)]]
 - [[50-app (sh)]]
 - [[GUIA-AWS-MANUAL (md)]]
-- [[LEEME (md) · generador]]
-- [[LEEME (md) · pruebas]]
 - [[PASO-A-PASO (md)]]
-- [[README (md) · generador]]
 - [[app (js) · informe]]
+- [[capturas (js)]]
+- [[capturas (sh)]]
 - [[diccionario]]
 - [[evidencia (php)]]
 - [[evidencias (sh)]]

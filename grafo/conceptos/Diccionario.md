@@ -8,18 +8,17 @@ Fuente única de controles NIST, textos base, hallazgos, glosario y contenido m�
 ## Dónde aparece
 
 - [[70-generador (sh)]]
-- [[LEEME (md) · generador]]
-- [[LEEME (md) · pruebas]]
-- [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
+- [[Dockerfile]]
+- [[LEEME (md)]]
+- [[README (md) · documentos]]
 - [[README (md) · generador]]
 - [[README-GESTOR (md)]]
 - [[app (js) · informe]]
 - [[catalogo]]
+- [[config (js)]]
 - [[diccionario]]
 - [[generar]]
 - [[generar_grafo (py)]]
-- [[index (html)]]
 - [[styles (css)]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

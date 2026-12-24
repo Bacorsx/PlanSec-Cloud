@@ -14,7 +14,10 @@ Controlar las comunicaciones en los límites del sistema.
 
 ## Dónde aparece en el código
 
-- [[GUIA-AWS-MANUAL (md)]]
+- [[api_rest (php)]]
+- [[capturas (js)]]
+- [[capturas (sh)]]
+- [[capturas-aws (sh)]]
 - [[diccionario]]
 - [[generar]]
 

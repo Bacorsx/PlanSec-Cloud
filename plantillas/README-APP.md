@@ -1,30 +1,50 @@
-# app-aws · {{APP_CASO}} (web-{{NN}})
-
-Aplicación del caso **{{TEMA_TITULO}}** que se despliega en AWS. Es una aplicación distinta del gestor del proyecto (`../gestor/`), como exige la pauta.
+# {{APP_CASO}} · web-{{NN}}
 
 | | |
 |---|---|
 | **Servidor web** | web-{{NN}} · 10.{{NNIP}}.1.10 · https://&lt;IP_ELASTICA&gt;/ |
 | **Base de datos** | bd-{{NN}} · 10.{{NNIP}}.2.10 · {{MOTOR_NOMBRE}} con TLS obligatorio |
-| **Tablas** | `usuarios_app`, `{{TABLA_PADRE}}`, `{{TABLA_HIJO}}`, `auditoria_app`, `tokens_gestor` |
-
-## Carpetas
+| **Tablas del negocio** | `{{TABLA_PADRE}}` → `{{TABLA_HIJO}}` |
+| **Tablas de control** | `usuarios_app`, `auditoria_app` (solo inserción), `tokens_gestor`, `tokens_api`, `limites` |
 
 ```
-publico/      Webroot (/var/www/html): index.php, api.php, api-gestor.php, app.js, estilo.css
-privado/      Lógica fuera del webroot (/var/www/ti3062): núcleo, reglas del tema y evidencia
-instalador/   Scripts por servidor (comun/, web/, bd/, aws/), esquema.sql, MANIFIESTO.sha256 y verificadores
+publico/      Webroot (/var/www/html): index.php, api.php, api-v1.php, app.js, estilo.css
+privado/      Lógica fuera del webroot (/var/www/plansec): núcleo, reglas del rubro, API y evidencia
+instalador/   Scripts por servidor, esquema.sql y MANIFIESTO.sha256
 ```
 
-## Instalación (resumen; detalle en ../PASO-A-PASO.md)
+## Roles
 
-1. `bash instalador/revisar-instalador.sh` antes de instalar.
-2. En bd-{{NN}}: `sudo bash instalador/bd/01-configurar-bd.sh` (CA del proyecto, TLS, usuario sin DELETE).
-3. En web-{{NN}}: `sudo bash instalador/web/01-instalar-web.sh` (pide la CA y la contraseña de la app, crea el primer administrador y escribe `/etc/ti3062/app.ini`).
+| Rol | Puede |
+|---|---|
+| Administrador | Todo, más usuarios y tokens |
+| Operador | Registrar y operar |
+| Auditor | Consultar, ver reportes y auditoría |
 
-## Lectura desde el gestor (api-gestor.php)
+La cuenta se bloquea 15 minutos tras 5 intentos fallidos y la sesión vence a los 15 minutos sin uso.
 
-- El administrador crea un token en **Usuarios → Acceso del gestor**. Se muestra una sola vez; la base guarda solo su hash SHA-256.
-- El gestor envía `Authorization: Bearer <token>` y recibe la evidencia medida: canal TLS web → bd, conteo de tablas, eventos de auditoría y pruebas medidas. No incluye contraseñas, hashes ni registros del negocio.
-- Solo responde a los orígenes de `gestor_origen` en `/etc/ti3062/app.ini` (por defecto `https://ti3062-{{NN}}.pages.dev`). Para cambiarlo: `GESTOR_ORIGEN="https://… " sudo -E bash instalador/web/01-instalar-web.sh`.
-- Cada lectura queda en `auditoria_app` (`lectura_gestor`, o `token_invalido` si falla). Un token se revoca desde la misma tabla de tokens.
+## API `/api/v1`
+
+Responde JSON y solo por HTTPS. Hay dos credenciales, con alcances distintos:
+
+| Credencial | Cómo se obtiene | Alcance | Vence |
+|---|---|---|---|
+| `tk_…` sesión personal | `POST /sesion` con usuario y clave | El del rol de esa persona | 15 min sin uso, máximo 8 h |
+| `tg_…` token de servicio | Un administrador, en *Usuarios → Acceso del gestor* | Solo `GET` de `sesion`, `evidencia`, `kpis` y `canal` | 30, 90, 180 o 365 días |
+
+| Ruta | Métodos |
+|---|---|
+| `/salud` | `GET`, sin credencial |
+| `/sesion` | `POST` (ingresar), `GET`, `DELETE` (salir) |
+| `/{{TABLA_PADRE}}[/id]` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` (borrado lógico) |
+| `/{{TABLA_HIJO}}[/id]` | `GET`, `POST`, `PATCH`, `DELETE` (anula, si la regla del rubro lo permite) |
+| `/esquema` `/kpis` `/canal` `/evidencia` `/auditoria` | `GET` |
+
+- **Límites**: 120 peticiones por minuto por IP, 60 por sesión, 30 por token de servicio y 10 ingresos por IP. Al superarlos responde `429` con `Retry-After`.
+- De los tokens se guarda solo el SHA-256.
+- CORS admite solo los orígenes de `gestor_origen` en `/etc/plansec/app.ini`.
+
+```bash
+curl -sk https://<IP_ELASTICA>/api/v1/salud
+curl -sk -H "Authorization: Bearer $TOKEN" https://<IP_ELASTICA>/api/v1/kpis
+```

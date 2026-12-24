@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Diccionario base del proyecto TI3062 (fuente única).
+"""Diccionario base de PlanSec-Cloud (fuente única).
 
 Contiene todos los controles NIST SP 800-53 Rev. 5 que aplican al proyecto y la información base que debe
-incluirse en el informe: bancos de texto por módulo, hallazgos típicos, glosario y el contenido mínimo
-exigido por la pauta y la guía U4. generar.py lo adapta a cada plantilla (NN, temática, motor, usuarios)
+incluirse en el informe: bancos de texto por módulo, hallazgos típicos, glosario y el contenido mínimo del
+informe. generar.py lo adapta a cada empresa (código NN, rubro, motor, usuarios)
 y lo publica como data/diccionario-NN.json; el sistema de gestión lo usa para sugerir mientras se rellena.
 Marcadores disponibles en los textos: {NN} {NNIP} {APP} {MOTOR} {PUERTO} {WEB_IP} {BD_IP} {TABLA_P} {TABLA_H}
 {U_ADMIN} {U_DEV} {U_AUDIT} {G_ADMIN} {G_DEV} {G_AUDIT} {FIREWALL} {ZONA} {ALT} {CRON} {RETENCION}
@@ -21,11 +21,11 @@ CONTROLES = [
     {"codigo": "AC-12", "nombre": "Session Termination", "riesgo": "Sesiones abandonadas reutilizadas por terceros", "punto": "App: sesión expira a los 15 min de inactividad y a las 8 h; SSH: ClientAliveInterval/CountMax y MaxSessions", "capa": "Identidad", "req": "seguridad"},
     {"codigo": "CP-9", "nombre": "System Backup", "riesgo": "Pérdida de datos por falla o error humano", "punto": "cron diario con dump de la BD hacia /respaldos (LUKS)", "capa": "Proveedor", "req": "disponibilidad"},
     {"codigo": "CP-10", "nombre": "System Recovery and Reconstitution", "riesgo": "Imposibilidad de recuperar el servicio tras un incidente", "punto": "Restauración probada del respaldo y snapshots de volúmenes EBS", "capa": "Proveedor", "req": "disponibilidad"},
-    {"codigo": "IA-5", "nombre": "Authenticator Management", "riesgo": "Credenciales débiles o expuestas en el código", "punto": "Llaves ED25519 por usuario y credenciales de BD en /etc/ti3062/db.ini fuera del repositorio", "capa": "Aplicación", "req": "seguridad"},
+    {"codigo": "IA-5", "nombre": "Authenticator Management", "riesgo": "Credenciales débiles o expuestas en el código", "punto": "Llaves ED25519 por usuario y credenciales de BD en /etc/plansec/db.ini fuera del repositorio", "capa": "Aplicación", "req": "seguridad"},
     {"codigo": "CM-7", "nombre": "Least Functionality", "riesgo": "Servicios y puertos innecesarios que amplían la superficie de ataque", "punto": "Solo 80/443/22 en web y puerto BD/22 en bd; firewall de host por defecto deny", "capa": "Red", "req": "rendimiento"},
 ]
 
-# Controles NIST obligatorios para la aplicación web del caso (todos quedan implementados por la app y el instalador)
+# Controles NIST obligatorios para la aplicación web (todos quedan implementados por la app y el instalador)
 CONTROLES_APP = [
     {"codigo": "AC-3", "nombre": "Access Enforcement", "riesgo": "Usuarios que ejecutan acciones fuera de su rol", "punto": "App: roles admin / operador / auditor verificados en cada acción del servidor", "capa": "Aplicación", "req": "seguridad"},
     {"codigo": "AC-7", "nombre": "Unsuccessful Logon Attempts", "riesgo": "Fuerza bruta contra cuentas de la aplicación", "punto": "App: bloqueo de 15 min tras 5 intentos fallidos, registrado en auditoria_app", "capa": "Identidad", "req": "seguridad"},
@@ -43,9 +43,9 @@ RIESGOS_RESIDUALES = [
     {"riesgo": "Instancia única de base de datos en una sola AZ", "impacto": "Alto: una falla de la AZ deja el servicio sin datos hasta restaurar desde snapshot", "tratamiento": "Aceptado temporalmente; mejora propuesta: réplica en otra AZ"},
     {"riesgo": "El volumen LUKS requiere desbloqueo manual tras reinicio", "impacto": "Medio: los respaldos programados fallan si nadie abre el volumen después de un reinicio", "tratamiento": "Procedimiento documentado y alerta si /respaldos no está montado"},
     {"riesgo": "Logs de auditoría almacenados solo localmente", "impacto": "Medio: un atacante con root podría borrar la evidencia", "tratamiento": "Mejora propuesta: envío a servidor central (rsyslog/CloudWatch)"},
-    {"riesgo": "Sin TLS con certificado de una CA pública en la app del caso", "impacto": "Medio: advertencias de certificado y posible intercepción si se usa HTTP", "tratamiento": "Mejora propuesta: dominio propio + Let's Encrypt"},
-    {"riesgo": "Sin IAM ni CloudTrail en AWS Academy", "impacto": "Medio: no hay auditoría de acciones en la consola de AWS", "tratamiento": "Compensado con auditd a nivel de SO; limitación del entorno"},
-    {"riesgo": "Las llaves privadas residen en el equipo personal del estudiante", "impacto": "Alto: robo del equipo compromete el acceso (mitigado por TOTP solo en admin)", "tratamiento": "Frase de paso en las llaves y MFA para todos los grupos como mejora"},
+    {"riesgo": "Sin TLS con certificado de una CA pública en la app", "impacto": "Medio: advertencias de certificado y posible intercepción si se usa HTTP", "tratamiento": "Mejora propuesta: dominio propio + Let's Encrypt"},
+    {"riesgo": "CloudTrail sin un trail propio guarda solo 90 días de eventos de administración", "impacto": "Medio: no se puede investigar un cambio de red antiguo hecho en la consola de AWS", "tratamiento": "Ejecutar aws/04-cloudtrail.sh: trail en todas las regiones con bucket privado"},
+    {"riesgo": "Las llaves privadas residen en el equipo de quien administra", "impacto": "Alto: robo del equipo compromete el acceso (mitigado por TOTP solo en admin)", "tratamiento": "Frase de paso en las llaves y MFA para todos los grupos como mejora"},
 ]
 
 MEJORAS = [
@@ -70,7 +70,7 @@ CONTROLES_EXTRA = [
     {"codigo": "AU-11", "nombre": "Audit Record Retention", "riesgo": "Pérdida de evidencia antes de una auditoría", "punto": "Rotación de auth.log/audit.log y respaldo con retención de {RETENCION} días", "capa": "Aplicación", "req": "seguridad"},
     {"codigo": "AU-12", "nombre": "Audit Record Generation", "riesgo": "Eventos críticos que no generan registro", "punto": "Reglas auditd cargadas con augenrules y auditoría de cada acción de la app", "capa": "Aplicación", "req": "seguridad"},
     {"codigo": "CM-2", "nombre": "Baseline Configuration", "riesgo": "Configuraciones distintas sin control entre ambientes", "punto": "Scripts del instalador versionados en GitHub y AMI endurecida como línea base", "capa": "Proveedor", "req": "disponibilidad"},
-    {"codigo": "CM-6", "nombre": "Configuration Settings", "riesgo": "Parámetros inseguros por defecto", "punto": "sshd_config.d/10-ti3062.conf, php.ini (expose_php Off), ServerTokens Prod, TLS mínimo 1.2", "capa": "Red", "req": "seguridad"},
+    {"codigo": "CM-6", "nombre": "Configuration Settings", "riesgo": "Parámetros inseguros por defecto", "punto": "sshd_config.d/10-plansec.conf, php.ini (expose_php Off), ServerTokens Prod, TLS mínimo 1.2", "capa": "Red", "req": "seguridad"},
     {"codigo": "CP-2", "nombre": "Contingency Plan", "riesgo": "No saber cómo actuar ante una caída", "punto": "Procedimiento documentado: restaurar respaldo, relanzar desde AMI o rescatar el disco", "capa": "Proveedor", "req": "disponibilidad"},
     {"codigo": "CP-4", "nombre": "Contingency Plan Testing", "riesgo": "Planes de continuidad que no funcionan cuando se necesitan", "punto": "bd/04-probar-restauracion.sh y prueba de relanzamiento desde AMI", "capa": "Proveedor", "req": "disponibilidad"},
     {"codigo": "CP-6", "nombre": "Alternate Storage Site", "riesgo": "Perder los respaldos junto con la instancia", "punto": "Copia de respaldos cifrados fuera de bd-{NN} (snapshot o almacenamiento externo)", "capa": "Proveedor", "req": "disponibilidad"},
@@ -80,7 +80,7 @@ CONTROLES_EXTRA = [
     {"codigo": "RA-3", "nombre": "Risk Assessment", "riesgo": "Controles elegidos sin conocer las amenazas reales", "punto": "Análisis de riesgos residuales y CIA en el módulo Validación y cierre", "capa": "Proveedor", "req": "seguridad"},
     {"codigo": "RA-5", "nombre": "Vulnerability Monitoring and Scanning", "riesgo": "Vulnerabilidades conocidas sin detectar", "punto": "nmap desde el exterior (P2) y mejora con Lynis o escaneo periódico", "capa": "Red", "req": "seguridad"},
     {"codigo": "SC-5", "nombre": "Denial-of-Service Protection", "riesgo": "Saturación del servicio web", "punto": "Límites de Apache/PHP y mejora con AWS WAF o limitación de tasa", "capa": "Red", "req": "disponibilidad"},
-    {"codigo": "SC-12", "nombre": "Cryptographic Key Establishment and Management", "riesgo": "Llaves privadas expuestas o sin rotación", "punto": "CA propia en bd-{NN} (/etc/ti3062/tls, 600), llaves ED25519 por usuario, frase LUKS fuera del repositorio", "capa": "Proveedor", "req": "seguridad"},
+    {"codigo": "SC-12", "nombre": "Cryptographic Key Establishment and Management", "riesgo": "Llaves privadas expuestas o sin rotación", "punto": "CA propia en bd-{NN} (/etc/plansec/tls, 600), llaves ED25519 por usuario, frase LUKS fuera del repositorio", "capa": "Proveedor", "req": "seguridad"},
     {"codigo": "SC-13", "nombre": "Cryptographic Protection", "riesgo": "Algoritmos débiles en tránsito o en reposo", "punto": "TLS 1.2/1.3, LUKS2 (AES-XTS), hash argon2id/bcrypt para contraseñas", "capa": "Proveedor", "req": "seguridad"},
     {"codigo": "SI-2", "nombre": "Flaw Remediation", "riesgo": "Paquetes con vulnerabilidades sin parchar", "punto": "apt-get upgrade en el instalador y mejora con unattended-upgrades", "capa": "Proveedor", "req": "seguridad"},
     {"codigo": "SI-4", "nombre": "System Monitoring", "riesgo": "Ataques en curso que nadie ve", "punto": "Panel en vivo de la app, aureport/ausearch y registro del firewall ({FIREWALL})", "capa": "Red", "req": "seguridad"},
@@ -107,19 +107,19 @@ DETALLE = {
     "AU-9(2)": ("AU · Auditoría", "Guardar los registros en un sistema separado del que se audita.", "Propuesta de mejora", ""),
     "AU-11": ("AU · Auditoría", "Conservar los registros el tiempo requerido.", "logrotate; retención del respaldo", ""),
     "AU-12": ("AU · Auditoría", "Generar registros de los eventos definidos.", "augenrules --load; eventos en la app", "P7"),
-    "CM-2": ("CM · Gestión de configuración", "Mantener una configuración base documentada y controlada.", "Repositorio ti3062-{NN} y AMI endurecida", ""),
+    "CM-2": ("CM · Gestión de configuración", "Mantener una configuración base documentada y controlada.", "Repositorio plansec-{NN} y AMI endurecida", ""),
     "CM-6": ("CM · Gestión de configuración", "Establecer parámetros de configuración seguros.", "sshd -T; php -i | grep expose_php; curl -I", "P5"),
     "CM-7": ("CM · Gestión de configuración", "Habilitar solo funciones, puertos y servicios necesarios.", "ss -tlnp; reglas de {FIREWALL}", "P2"),
     "CP-2": ("CP · Contingencia", "Contar con un plan de contingencia documentado.", "Procedimiento de recuperación en el informe", ""),
     "CP-4": ("CP · Contingencia", "Probar el plan de contingencia.", "Salida de bd/04-probar-restauracion.sh", ""),
     "CP-6": ("CP · Contingencia", "Mantener respaldos en un sitio alternativo.", "Snapshots y copia externa", ""),
     "CP-7": ("CP · Contingencia", "Contar con un sitio alternativo de procesamiento.", "Propuesta de réplica en otra AZ", ""),
-    "CP-9": ("CP · Contingencia", "Respaldar la información del sistema.", "cat /etc/cron.d/ti3062-respaldo; ls -lh /respaldos", ""),
+    "CP-9": ("CP · Contingencia", "Respaldar la información del sistema.", "cat /etc/cron.d/plansec-respaldo; ls -lh /respaldos", ""),
     "CP-10": ("CP · Contingencia", "Recuperar y reconstituir el sistema tras una falla.", "Restauración probada y AMI de recuperación", ""),
     "IA-2": ("IA · Identificación y autenticación", "Identificar y autenticar de forma única a cada usuario.", "Usuarios nominativos en el SO y en la app", "P1"),
     "IA-2(1)": ("IA · Identificación y autenticación", "Exigir MFA a las cuentas privilegiadas.", "Login pidiendo Verification code", "P6"),
     "IA-2(2)": ("IA · Identificación y autenticación", "Exigir MFA a las cuentas no privilegiadas.", "Propuesta de mejora", ""),
-    "IA-5": ("IA · Identificación y autenticación", "Gestionar los autenticadores (llaves, contraseñas, secretos).", "Llaves ED25519; /etc/ti3062/db.ini 640", "P5"),
+    "IA-5": ("IA · Identificación y autenticación", "Gestionar los autenticadores (llaves, contraseñas, secretos).", "Llaves ED25519; /etc/plansec/db.ini 640", "P5"),
     "IA-5(1)": ("IA · Identificación y autenticación", "Aplicar reglas a la autenticación por contraseña.", "Contraseña corta rechazada; hash en usuarios_app", "P10"),
     "IR-4": ("IR · Respuesta a incidentes", "Manejar los incidentes: preparación, detección, contención y recuperación.", "Hallazgo documentado con su corrección", ""),
     "IR-6": ("IR · Respuesta a incidentes", "Reportar los incidentes a quien corresponda.", "Procedimiento de reporte", ""),
@@ -128,7 +128,7 @@ DETALLE = {
     "SC-5": ("SC · Protección de sistemas y comunicaciones", "Proteger contra la denegación de servicio.", "Configuración de Apache/PHP", ""),
     "SC-7": ("SC · Protección de sistemas y comunicaciones", "Controlar las comunicaciones en los límites del sistema.", "Mapa de la VPC, rutas y Security Groups", "P2"),
     "SC-8": ("SC · Protección de sistemas y comunicaciones", "Proteger la confidencialidad e integridad de la información en tránsito.", "Panel en vivo con TLS; tcpdump ilegible", "P9"),
-    "SC-12": ("SC · Protección de sistemas y comunicaciones", "Establecer y gestionar las llaves criptográficas.", "ls -l /etc/ti3062/tls; openssl x509 -noout -enddate", "P9"),
+    "SC-12": ("SC · Protección de sistemas y comunicaciones", "Establecer y gestionar las llaves criptográficas.", "ls -l /etc/plansec/tls; openssl x509 -noout -enddate", "P9"),
     "SC-13": ("SC · Protección de sistemas y comunicaciones", "Usar criptografía aprobada.", "Versión TLS y cifrado negociado; cryptsetup luksDump", "P9"),
     "SC-23": ("SC · Protección de sistemas y comunicaciones", "Proteger la autenticidad de las sesiones.", "curl -kI: Set-Cookie HttpOnly; Secure; SameSite=Strict", "P11"),
     "SC-28": ("SC · Protección de sistemas y comunicaciones", "Proteger la información en reposo.", "lsblk -f; cryptsetup status", "P8"),
@@ -149,9 +149,9 @@ RELEVANTES = {
 
 # Hallazgos típicos del proyecto (se sugieren en Validación y cierre)
 HALLAZGOS = [
-    {"tipo": "Riesgo", "descripcion": "AWS CloudTrail no está disponible en AWS Academy (AccessDeniedException).", "req": "RNF-06", "control": "AU-2 / AU-6", "impacto": "No se pueden auditar cambios hechos desde la consola o CloudShell.", "accion": "Control compensatorio en el SO (auditd, auth.log, auditoria_app) y CloudTrail en una cuenta propia como mejora."},
+    {"tipo": "Riesgo", "descripcion": "La cuenta no tiene un trail de CloudTrail: el historial de eventos de AWS conserva solo 90 días de eventos de administración.", "req": "RNF-06", "control": "AU-2 / AU-6", "impacto": "Los cambios de red o de Security Groups hechos en la consola no se pueden investigar después de ese plazo.", "accion": "Crear el trail con aws/04-cloudtrail.sh (todas las regiones, bucket S3 privado y validación de archivos). Si la cuenta no lo permite, registrar el error y apoyarse en auditd, auth.log y auditoria_app."},
     {"tipo": "Desviación", "descripcion": "El certificado HTTPS de web-{NN} es autofirmado: el navegador muestra una advertencia.", "req": "RNF-07", "control": "SC-8", "impacto": "Un usuario podría acostumbrarse a aceptar certificados falsos.", "accion": "Dominio propio y certificado de CA pública (Let's Encrypt)."},
-    {"tipo": "Riesgo", "descripcion": "El volumen LUKS de bd-{NN} se debe abrir a mano tras cada reinicio del laboratorio.", "req": "RNF-04", "control": "CP-9", "impacto": "Si nadie lo abre, el respaldo diario falla y queda registrado como error.", "accion": "Procedimiento de inicio documentado y alerta si /respaldos no está montado."},
+    {"tipo": "Riesgo", "descripcion": "El volumen LUKS de bd-{NN} se debe abrir a mano tras cada reinicio.", "req": "RNF-04", "control": "CP-9", "impacto": "Si nadie lo abre, el respaldo diario falla y queda registrado como error.", "accion": "Procedimiento de inicio documentado y alerta si /respaldos no está montado."},
     {"tipo": "Riesgo", "descripcion": "web-{NN} y bd-{NN} están en una sola zona de disponibilidad ({ZONA}).", "req": "RNF-04", "control": "CP-7", "impacto": "Una falla de la zona detiene todo el servicio.", "accion": "AMI de recuperación y réplica en otra AZ como mejora."},
     {"tipo": "Comportamiento esperado", "descripcion": "La conexión a la base de datos sin TLS es rechazada por el servidor.", "req": "RNF-07", "control": "SC-8", "impacto": "Confirma que no existe un canal en texto plano web→bd.", "accion": "Mantener el TLS obligatorio en {MOTOR}."},
     {"tipo": "Comportamiento esperado", "descripcion": "La cuenta de la app se bloquea tras 5 intentos fallidos y el evento queda registrado.", "req": "RNF-08", "control": "AC-7", "impacto": "Mitiga ataques de fuerza bruta.", "accion": "Revisar periódicamente los bloqueos en Auditoría."},
@@ -178,12 +178,12 @@ GLOSARIO = [
     ("AMI", "Imagen de una instancia EC2 usada para recuperarla o replicarla."),
 ]
 
-# Contenido mínimo del informe (pauta Evaluación 4 + guía U4). tipo: min | ids | campo | evidencia
+# Contenido mínimo del informe de despliegue. tipo: min | ids | campo | evidencia
 REQUISITOS = [
     {"txt": "≥3 hitos", "modulo": "planificacion", "tipo": "min", "ruta": "hitos", "min": 3},
     {"txt": "≥10 tareas con responsable, fechas, dependencia y estado", "modulo": "planificacion", "tipo": "min", "ruta": "tareas", "min": 10},
     {"txt": "Integrantes del equipo con cargo y rol", "modulo": "equipo", "tipo": "min", "ruta": "personal", "min": 1},
-    {"txt": "Contexto, actores, procesos y necesidades del caso", "modulo": "problema", "tipo": "campo", "ruta": "problema", "campos": ["contexto", "actores", "procesos", "necesidades"]},
+    {"txt": "Contexto, actores, procesos y necesidades de la empresa", "modulo": "problema", "tipo": "campo", "ruta": "problema", "campos": ["contexto", "actores", "procesos", "necesidades"]},
     {"txt": "3 a 5 características clave", "modulo": "problema", "tipo": "min", "ruta": "caracteristicas", "min": 3, "max": 5},
     {"txt": "≥4 requerimientos funcionales (RF-XX)", "modulo": "problema", "tipo": "min", "ruta": "requerimientos", "min": 4, "filtro": {"tipo": "RF"}},
     {"txt": "≥4 requerimientos no funcionales (RNF-XX)", "modulo": "problema", "tipo": "min", "ruta": "requerimientos", "min": 4, "filtro": {"tipo": "RNF"}},
@@ -206,21 +206,21 @@ REQUISITOS = [
 # Textos base de los campos de texto (sistema → «Sugerir texto»). Se rellenan con los marcadores de la plantilla.
 TEXTOS = {
     "problema.impacto": ["Sin una solución segura, los usuarios de {APP} pierden información, se exponen datos personales protegidos por la Ley 21.719 y no es posible auditar quién accedió o modificó registros."],
-    "seleccion.justificacion": ["AWS cumple los RF con EC2 y {MOTOR} y permite implementar los RNF de seguridad (subred privada, Security Groups por referencia y TLS web→bd), disponibilidad (snapshots, AMI y respaldo cifrado) y rendimiento (t3.micro). {ALT} ofrece capacidades equivalentes, pero el curso dispone de AWS Academy y la topología exigida está definida sobre AWS."],
+    "seleccion.justificacion": ["AWS cumple los RF con EC2 y {MOTOR} y permite implementar los RNF de seguridad (subred privada, Security Groups por referencia y TLS web→bd), disponibilidad (snapshots, AMI y respaldo cifrado) y rendimiento (t3.micro). {ALT} ofrece capacidades equivalentes, pero los scripts de despliegue y las pruebas de este kit están hechos para AWS."],
     "seleccion.gobierno": ["La selección se alinea con los ejes de Gobierno TI: identidad (usuarios nominativos por rol en el SO y en la app), acceso (mínimo privilegio, MFA y roles), monitoreo (auditd y auditoría de la app), continuidad (AMI y restauración probada) y respaldo (cron diario cifrado con retención de {RETENCION} días)."],
     "seleccion.zonaJustificacion": ["Se fija {ZONA} en ambas subredes para que web-{NN} y bd-{NN} compartan zona: menor latencia y sin costo de transferencia entre zonas. La falta de redundancia entre zonas se declara como riesgo residual y se propone una réplica como mejora (CP-7)."],
     "informe.proposito": ["Diseñar, implementar y validar en AWS una solución cloud segura para {TITULO}, que mejore la disponibilidad de acceso aplicando controles NIST SP 800-53 Rev. 5 en las capas de identidad, red, aplicación y proveedor."],
     "informe.alcance": ["Incluye la VPC-{NN} con subred pública y privada, las instancias web-{NN} y bd-{NN}, la aplicación {APP} con usuarios por rol y conexión cifrada a {MOTOR}, el endurecimiento del sistema operativo (MFA, sudoers, auditd, {FIREWALL}), el cifrado y respaldo de la base de datos, y la validación con las pruebas P1 a P13. No incluye alta disponibilidad multi-AZ, que se propone como mejora."],
     "informe.escenario": ["{CONTEXTO}"],
     "informe.intro1": ["El proyecto se organiza en tres hitos (análisis, implementación y validación) con tareas asignadas por rol: administración, desarrollo y auditoría."],
-    "informe.intro2": ["Esta sección describe el problema del caso {APP}, sus características clave y los requerimientos que guían el diseño."],
+    "informe.intro2": ["Esta sección describe el problema que resuelve {APP}, sus características clave y los requerimientos que guían el diseño."],
     "informe.intro3": ["Se comparan AWS y {ALT} con criterios técnicos, de seguridad, disponibilidad y costo, y se justifica la selección."],
     "informe.intro4": ["Se identifican los componentes que requieren control de acceso y los controles NIST SP 800-53 Rev. 5 que protegen cada capa."],
     "informe.intro5": ["Se documenta la implementación en AWS: topología, Security Groups, endurecimiento del SO, cifrado, respaldo y evidencias."],
     "informe.intro6": ["Se ejecutan las pruebas P1 a P13 y se contrastan los resultados con los requerimientos y los controles NIST."],
     "informe.intro7": ["Se evalúa el nivel de seguridad alcanzado (CIA), los riesgos residuales, la coherencia con Gobierno TI y las mejoras propuestas."],
-    "cierre.conclusion": ["La solución implementada en AWS protege la confidencialidad (subred privada, TLS web→bd, LUKS y MFA), la integridad (validación de entradas, transacciones y auditoría inmutable) y la disponibilidad (respaldo diario cifrado, restauración probada y AMI de recuperación) de {APP}. Las pruebas P1 a P13 confirman el funcionamiento de los controles; los riesgos residuales se concentran en la zona única y en las limitaciones de AWS Academy."],
-    "cierre.aprendizajes": ["Aplicar controles en varias capas (red, SO y aplicación) compensa las limitaciones del proveedor; documentar cada configuración con su evidencia facilita la auditoría y la defensa."],
+    "cierre.conclusion": ["La solución implementada en AWS protege la confidencialidad (subred privada, TLS web→bd, LUKS y MFA), la integridad (validación de entradas, transacciones y auditoría inmutable) y la disponibilidad (respaldo diario cifrado, restauración probada y AMI de recuperación) de {APP}. Las pruebas P1 a P13 confirman el funcionamiento de los controles; los riesgos residuales se concentran en la zona única y en las limitaciones de la cuenta."],
+    "cierre.aprendizajes": ["Aplicar controles en varias capas (red, SO y aplicación) compensa las limitaciones del proveedor; documentar cada configuración con su evidencia facilita la auditoría y el traspaso de la operación."],
 }
 
 # Bloques del sistema que reciben sugerencias y su clave de comparación

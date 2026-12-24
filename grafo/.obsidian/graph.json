@@ -29,6 +29,13 @@
    }
   },
   {
+   "query": "tag:#demo",
+   "color": {
+    "a": 1,
+    "rgb": 2397933
+   }
+  },
+  {
    "query": "tag:#herramientas",
    "color": {
     "a": 1,

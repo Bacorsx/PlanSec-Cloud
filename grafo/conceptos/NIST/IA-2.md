@@ -14,6 +14,9 @@ Identificar y autenticar de forma única a cada usuario.
 
 ## Dónde aparece en el código
 
+- [[api_rest (php)]]
+- [[capturas (js)]]
+- [[capturas (sh)]]
 - [[diccionario]]
 - [[generar]]
 - [[nucleo (php)]]

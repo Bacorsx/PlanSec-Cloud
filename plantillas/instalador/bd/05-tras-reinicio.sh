@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Procedimiento tras reiniciar el laboratorio (AWS Academy detiene las instancias al cerrarlo).
+# Procedimiento tras reiniciar bd-NN (mantención, corte o detención de la instancia).
 # Abre el volumen LUKS (pide la frase; nunca se guarda), monta /respaldos, revisa el cron y la antigüedad
 # del último respaldo, ejecuta uno si tiene más de 24 h y deja un resumen listo para la bitácora.
 # Uso: sudo bash 05-tras-reinicio.sh
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; source "$DIR/../config.env"
 [[ $EUID -eq 0 ]] || { echo "Ejecuta con sudo"; exit 1; }
-MAP="respaldos_$NN"; ESTADO=/etc/ti3062-luks-dispositivo
+MAP="respaldos_$NN"; ESTADO=/etc/plansec-luks-dispositivo
 paso() { echo -e "\n\033[1;34m▶ $*\033[0m"; }
 RES=()
 
@@ -27,8 +27,8 @@ systemctl is-active --quiet $SVC && { echo "  $SVC activo"; RES+=("$SVC: activo"
 ss -tlnp | grep -q ":$DB_PORT" && echo "  Escuchando en $BD_IP:$DB_PORT" || echo "  ⚠ $SVC no escucha en el puerto $DB_PORT"
 
 paso "Respaldo programado"
-if [[ -f /etc/cron.d/ti3062-respaldo ]]; then
-  echo "  cron: $(cat /etc/cron.d/ti3062-respaldo)"
+if [[ -f /etc/cron.d/plansec-respaldo ]]; then
+  echo "  cron: $(cat /etc/cron.d/plansec-respaldo)"
 else
   echo "  ⚠ No hay cron de respaldo: ejecuta bd/03-respaldo-cron.sh"; RES+=("cron: no configurado")
 fi
@@ -37,10 +37,10 @@ EDAD=999999
 [[ -n $ULT ]] && EDAD=$(( ( $(date +%s) - $(stat -c %Y "$ULT") ) / 3600 ))
 if [[ -z $ULT || $EDAD -ge 24 ]]; then
   echo "  Último respaldo: ${ULT:-ninguno} (${EDAD} h). Se ejecuta uno ahora."
-  if [[ -x /usr/local/sbin/respaldo-ti3062.sh ]] && /usr/local/sbin/respaldo-ti3062.sh; then
+  if [[ -x /usr/local/sbin/respaldo-plansec.sh ]] && /usr/local/sbin/respaldo-plansec.sh; then
     ULT=$(ls -1t /respaldos/${DB_NOMBRE}_*.sql.gz | head -1); RES+=("respaldo: ejecutado $(basename "$ULT")")
   else
-    RES+=("respaldo: FALLÓ (revisa journalctl -t respaldo-ti3062)")
+    RES+=("respaldo: FALLÓ (revisa journalctl -t respaldo-plansec)")
   fi
 else
   echo "  Último respaldo: $(basename "$ULT") (hace ${EDAD} h): al día."; RES+=("respaldo: al día ($(basename "$ULT"))")
@@ -50,4 +50,4 @@ fi
 paso "Resumen para la bitácora (Área: Respaldo · Ref.: CP-9 / SC-28)"
 echo "Fecha: $(date '+%F %T')   Host: $(hostname)"
 printf '  - %s\n' "${RES[@]}"
-logger -t respaldo-ti3062 "Procedimiento tras reinicio: ${RES[*]}"
+logger -t respaldo-plansec "Procedimiento tras reinicio: ${RES[*]}"

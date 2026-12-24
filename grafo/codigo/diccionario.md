@@ -4,25 +4,27 @@ archivo: diccionario.py
 ---
 # diccionario.py
 
-Diccionario base del proyecto TI3062 (fuente única). Contiene todos los controles NIST SP 800-53 Rev. 5 que aplican al proyecto y la información base que debe incluirse en el informe: bancos de texto por módulo, hallazgos típicos, glosario y el contenido mínimo exigido por la pauta y la guía U4. generar.py lo adapta a cada plantilla (NN, temática, motor, usuarios) y lo publica como data/diccionario-NN.json; el sistema de gestión lo usa para sugerir mientras se rellena. Marcadores disponibles en los textos: {NN} {NNIP} {APP} {MOTOR} {PUERTO} {WEB_IP} {BD_IP} {TABLA_P} {TABLA_H} {U_ADMIN} {U_DEV
+Diccionario base de PlanSec-Cloud (fuente única). Contiene todos los controles NIST SP 800-53 Rev. 5 que aplican al proyecto y la información base que debe incluirse en el informe: bancos de texto por módulo, hallazgos típicos, glosario y el contenido mínimo del informe. generar.py lo adapta a cada empresa (código NN, rubro, motor, usuarios) y lo publica como data/diccionario-NN.json; el sistema de gestión lo usa para sugerir mientras se rellena. Marcadores disponibles en los textos: {NN} {NNIP} {APP} {MOTOR} {PUERTO} {WEB_IP} {BD_IP} {TABLA_P} {TABLA_H} {U_ADMIN} {U_DEV} {U_AUDIT} {G_ADMIN} {
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/diccionario.py>)
+[Abrir el archivo](<../../diccionario.py>)
 
 ## Usa
 
 - [[generar]]
+- [[04-cloudtrail (sh)]]
 - [[04-probar-restauracion (sh)]]
 
 ## Lo usan
 
 - [[README (md) · generador]]
 - [[catalogo]]
+- [[Dockerfile]]
 - [[generar]]
 - [[generar_grafo (py)]]
 
 ## Conceptos
 
-[[AWS Academy]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CSRF y CSP]] · [[Capa de informe]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[VPC y subredes]] · [[auditd]]
+[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CSRF y CSP]] · [[Capa de informe]] · [[CloudTrail]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[MFA TOTP]] · [[NAT temporal]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[VPC y subredes]] · [[auditd]]
 
 ## Controles NIST
 

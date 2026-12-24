@@ -3,7 +3,7 @@
 # Verifica el manifiesto (cambios no esperados), la sintaxis, los permisos y muestra lo que se va a aplicar.
 # Uso: bash instalador/revisar-instalador.sh
 set -uo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR"; source ./config.env
+DIR="$(cd "$(dirname "$0")" && pwd)"; cd "$DIR" || exit 1; source ./config.env
 ok() { echo -e "  \033[32m✓\033[0m $*"; }; mal() { echo -e "  \033[31m✗\033[0m $*"; F=$((F + 1)); }; F=0
 t() { echo -e "\n\033[1;36m== $*\033[0m"; }
 
@@ -19,7 +19,7 @@ grep -rlI $'\r' --include='*.sh' . >/dev/null && mal "Hay scripts con fin de lí
 
 t "3. Permisos"
 [[ -z $(find . -perm -o+w -type f) ]] && ok "Ningún archivo escribible por otros" || mal "Archivos escribibles por otros: $(find . -perm -o+w -type f | tr '\n' ' ')"
-ls llaves/ 2>/dev/null | grep -v -E '\.pub$|LEEME\.txt$' | grep -q . && mal "llaves/ contiene archivos que no son .pub" || ok "llaves/ solo contiene llaves públicas"
+find llaves -type f ! -name '*.pub' ! -name LEEME.txt 2>/dev/null | grep -q . && mal "llaves/ contiene archivos que no son .pub" || ok "llaves/ solo contiene llaves públicas"
 
 t "4. Variables (config.env)"
 grep -v '^#' config.env | grep -v '^$' | sed 's/^/    /'
@@ -38,7 +38,7 @@ cat <<EOF
   SSH              sin root, sin contraseña, MaxAuthTries 3, AllowGroups $G_ADMIN $G_DEV $G_AUDIT
   Respaldo         cron "$CRON_RESPALDO" hacia /respaldos (LUKS2), retención $RETENCION_DIAS días
 EOF
-for r in 0.0.0.0/0; do grep -n "FromPort=22\|FromPort=$DB_PORT" aws/01-crear-infra.sh | grep -q "$r" && mal "Una regla de 22 o $DB_PORT queda abierta a $r" || ok "22 y $DB_PORT no se abren a $r en los Security Groups"; done
+r=0.0.0.0/0; grep -n "FromPort=22\|FromPort=$DB_PORT" aws/01-crear-infra.sh | grep -q "$r" && mal "Una regla de 22 o $DB_PORT queda abierta a $r" || ok "22 y $DB_PORT no se abren a $r en los Security Groups"
 
 echo
 (( F )) && { echo -e "\033[31m⛔ $F observación(es). Revísalas antes de ejecutar los instaladores.\033[0m"; exit 1; }

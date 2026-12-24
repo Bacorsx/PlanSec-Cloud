@@ -3,7 +3,7 @@ tags: [concepto]
 ---
 # LUKS
 
-Volumen cifrado /respaldos en bd-NN; se reabre a mano tras reiniciar el laboratorio.
+Volumen cifrado /respaldos en bd-NN; se reabre a mano tras reiniciar.
 
 ## Dónde aparece
 
@@ -16,13 +16,15 @@ Volumen cifrado /respaldos en bd-NN; se reabre a mano tras reiniciar el laborato
 - [[80-capas (sh)]]
 - [[90-todo (sh)]]
 - [[GUIA-AWS-MANUAL (md)]]
-- [[LEEME (md) · generador]]
-- [[LEEME (md) · pruebas]]
+- [[LEEME (md)]]
 - [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
+- [[README (md) · documentos]]
 - [[README (md) · generador]]
 - [[app (js) · informe]]
+- [[capturas (js)]]
+- [[capturas (sh)]]
 - [[diccionario]]
+- [[docker-compose (yml)]]
 - [[evidencias (sh)]]
 - [[generar]]
 - [[generar_grafo (py)]]

@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Prueba integral de la app del caso: BD con TLS, instalación web, login/roles/bloqueo, reglas del patrón, API en vivo, AU-9.
+# Prueba integral de la app: BD con TLS, instalación web, login/roles/bloqueo, reglas del patrón, API en vivo, AU-9.
 # Uso: bash 50-app.sh <nn> <motor> <tema>
 set -uo pipefail
 NNA="$1"; MOT="$2"; TEMA="$3"
 G=${GENERADOR:-$(cd "$(dirname "$0")/.." && pwd)}
-P=/root/v/ti3062-$NNA
+P=/root/v/plansec-$NNA
 ok() { echo -e "\e[32m[OK]\e[0m $*"; }; bad() { echo -e "\e[31m[FALLA]\e[0m $*"; FALLAS=$((FALLAS+1)); }; FALLAS=0
 t() { echo -e "\n\e[1;36m### $*\e[0m"; }
-(cd $G && python3 generar.py --nn $NNA --nombre "Prueba $TEMA" --github test --motor $MOT --tema $TEMA --salida /root/v --forzar >/dev/null) || { echo "no genera"; exit 1; }
+(cd $G && python3 generar.py --codigo $NNA --empresa "Prueba $TEMA" --github test --motor $MOT --tema $TEMA --salida /root/v --forzar >/dev/null) || { echo "no genera"; exit 1; }
 source $P/app-aws/instalador/config.env
 ip link show aws0 &>/dev/null || ip link add aws0 type dummy
 ip addr replace "$WEB_IP/24" dev aws0; ip addr replace "$BD_IP/24" dev aws0; ip link set aws0 up
 ip route replace local "$BD_IP" dev aws0 table local proto kernel scope host src "$WEB_IP"
-cd $P/app-aws/instalador
+cd $P/app-aws/instalador || exit 1
 PATRON=$(php -r "require '$P/app-aws/privado/config_tema.php'; echo \$TEMA['patron'];")
 t "Tema $TEMA · patrón $PATRON · $MOT"
 
 # base limpia
-if [[ $MOT == mariadb ]]; then mariadb -e "DROP DATABASE IF EXISTS $DB_NOMBRE"; else rm -f /etc/postgresql/*/main/conf.d/60-ti3062.conf; sed -i "s/^listen_addresses.*/#listen_addresses = 'localhost'/" /etc/postgresql/*/main/postgresql.conf; systemctl restart postgresql; (cd /tmp && runuser -u postgres -- dropdb --if-exists --force $DB_NOMBRE) || echo "AVISO: dropdb falló"; fi
-rm -rf /etc/ti3062 /root/.ti3062-clave-app /root/.ti3062-ca-bd.b64
+if [[ $MOT == mariadb ]]; then mariadb -e "DROP DATABASE IF EXISTS $DB_NOMBRE"; else rm -f /etc/postgresql/*/main/conf.d/60-plansec.conf; sed -i "s/^listen_addresses.*/#listen_addresses = 'localhost'/" /etc/postgresql/*/main/postgresql.conf; systemctl restart postgresql; (cd /tmp && runuser -u postgres -- dropdb --if-exists --force $DB_NOMBRE) || echo "AVISO: dropdb falló"; fi
+rm -rf /etc/plansec /root/.plansec-clave-app /root/.plansec-ca-bd.b64
 
 t "bd/01-configurar-bd.sh"
 bash bd/01-configurar-bd.sh > /tmp/bd01.log 2>&1 && ok "configurar-bd" || { bad "configurar-bd"; tail -30 /tmp/bd01.log; exit 1; }
@@ -37,8 +37,8 @@ fi
 [[ $N -ge 2 ]] && ok "tablas relacionadas: $N claves foráneas" || bad "FK $N"
 
 t "web/01-instalar-web.sh"
-CLAVE=$(cat /root/.ti3062-clave-app); CAB=$(cat /root/.ti3062-ca-bd.b64); PW='Admin-Prueba-2026'
-export GESTOR_ORIGEN="https://ti3062-$NNA.pages.dev http://localhost:8711"
+CLAVE=$(cat /root/.plansec-clave-app); CAB=$(cat /root/.plansec-ca-bd.b64); PW='Admin-Prueba-2026'
+export GESTOR_ORIGEN="https://plansec-$NNA.pages.dev http://localhost:8711"
 expect <<EOF > /tmp/web01.log 2>&1
 set timeout 180
 spawn bash web/01-instalar-web.sh
@@ -53,10 +53,10 @@ EOF
 [[ $? == 0 ]] && ok "instalar-web" || { bad "instalar-web"; tail -25 /tmp/web01.log; }
 grep -aq "Conexión OK.*TLSv1\.[23].*verificado: sí" /tmp/web01.log && ok "$(grep -a 'Conexión OK' /tmp/web01.log)" || { bad "conexión TLS"; grep -a "Conexión\|FALLO" /tmp/web01.log; tail -5 /var/log/apache2/error.log; }
 grep -aq "HTTP local:  301" /tmp/web01.log && ok "HTTP redirige a HTTPS" || bad "sin redirección"
-[[ $(stat -c '%a %U:%G' /etc/ti3062/db.ini) == "640 root:www-data" ]] && ok "db.ini 640 root:www-data" || bad "permisos db.ini"
+[[ $(stat -c '%a %U:%G' /etc/plansec/db.ini) == "640 root:www-data" ]] && ok "db.ini 640 root:www-data" || bad "permisos db.ini"
 [[ -f /var/www/html/nucleo.php || -f /var/www/html/config_tema.php ]] && bad "lógica dentro del webroot" || ok "lógica fuera del webroot"
-grep -rq "$CLAVE" /var/www/html /var/www/ti3062 $P && bad "clave en código" || ok "credencial fuera del código"
-for f in /var/www/ti3062/*.php /var/www/html/*.php; do php -l $f >/dev/null || bad "lint $f"; done; ok "php -l"
+grep -rq "$CLAVE" /var/www/html /var/www/plansec $P && bad "clave en código" || ok "credencial fuera del código"
+for f in /var/www/plansec/*.php /var/www/html/*.php; do php -l $f >/dev/null || bad "lint $f"; done; ok "php -l"
 
 U=https://localhost; J=/tmp/cj-$NNA; rm -f $J
 tok() { curl -sk -c $J -b $J "$U/$1" | grep -oP 'name="csrf" value="\K[^"]+' | head -1; }
@@ -138,10 +138,10 @@ API=$(curl -sk -b $J $U/api.php); echo "  $API" | cut -c1-220
 echo "$API" | grep -q '"tls":"TLSv1\.[23]"' && echo "$API" | grep -q '"verificado":true' && ok "canal web→bd cifrado y verificado" || bad "canal"
 if [[ $MOT == mariadb ]]; then
   mariadb --skip-ssl -h $BD_IP -u $DB_USUARIO -p"$CLAVE" $DB_NOMBRE -e "SELECT 1" >/dev/null 2>&1 && bad "conexión sin TLS aceptada" || ok "conexión sin TLS rechazada"
-  mariadb --ssl-ca=/etc/ti3062/bd-ca.pem --ssl-verify-server-cert -h $BD_IP -u $DB_USUARIO -p"$CLAVE" $DB_NOMBRE -e "DELETE FROM auditoria_app" </dev/null 2>&1 | { grep -q "denied"; } ; [[ ${PIPESTATUS[1]} == 0 ]] && ok "AU-9: DELETE en auditoria_app denegado" || bad "AU-9"
+  mariadb --ssl-ca=/etc/plansec/bd-ca.pem --ssl-verify-server-cert -h $BD_IP -u $DB_USUARIO -p"$CLAVE" $DB_NOMBRE -e "DELETE FROM auditoria_app" </dev/null 2>&1 | { grep -q "denied"; } ; [[ ${PIPESTATUS[1]} == 0 ]] && ok "AU-9: DELETE en auditoria_app denegado" || bad "AU-9"
 else
   PGPASSWORD=$CLAVE psql "host=$BD_IP dbname=$DB_NOMBRE user=$DB_USUARIO sslmode=disable" -c "SELECT 1" >/dev/null 2>&1 && bad "conexión sin TLS aceptada" || ok "conexión sin TLS rechazada"
-  PGPASSWORD=$CLAVE psql "host=$BD_IP dbname=$DB_NOMBRE user=$DB_USUARIO sslmode=verify-full sslrootcert=/etc/ti3062/bd-ca.pem" -c "DELETE FROM auditoria_app" </dev/null 2>&1 | { grep -q "denied"; } ; [[ ${PIPESTATUS[1]} == 0 ]] && ok "AU-9: DELETE en auditoria_app denegado" || bad "AU-9"
+  PGPASSWORD=$CLAVE psql "host=$BD_IP dbname=$DB_NOMBRE user=$DB_USUARIO sslmode=verify-full sslrootcert=/etc/plansec/bd-ca.pem" -c "DELETE FROM auditoria_app" </dev/null 2>&1 | { grep -q "denied"; } ; [[ ${PIPESTATUS[1]} == 0 ]] && ok "AU-9: DELETE en auditoria_app denegado" || bad "AU-9"
 fi
 
 t "XSS e inyección (SI-10)"
@@ -157,39 +157,39 @@ cp $J /tmp/cj-aud-$NNA
 [[ $(login admin$NNA "$PW") == 303 ]] || bad "relogin admin"
 
 t "Gestor (otra aplicación) lee la app con token de solo lectura"
-[[ $(stat -c '%a %U:%G' /etc/ti3062/app.ini) == "640 root:www-data" ]] && ok "app.ini 640 root:www-data" || bad "permisos app.ini"
-[[ $(curl -sk -o /dev/null -w '%{http_code}' $U/api-gestor.php) == 401 ]] && ok "api-gestor sin token → 401" || bad "api-gestor abierta"
-[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer tg_00000000_$(printf '0%.0s' {1..40})" $U/api-gestor.php) == 401 ]] && ok "token falso → 401" || bad "token falso aceptado"
-[[ $(sqlq "SELECT COUNT(*) FROM auditoria_app WHERE accion='token_invalido'") -ge 2 ]] && ok "token_invalido auditado" || bad "token_invalido sin auditar"
-post usuarios -d accion=token_crear --data-urlencode "nombre=Gestor Cloudflare" >/dev/null
+[[ $(stat -c '%a %U:%G' /etc/plansec/app.ini) == "640 root:www-data" ]] && ok "app.ini 640 root:www-data" || bad "permisos app.ini"
+[[ $(curl -sk -o /dev/null -w '%{http_code}' $U/api/v1/evidencia) == 401 ]] && ok "API sin token → 401" || bad "API abierta"
+[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer tg_00000000_$(printf '0%.0s' {1..40})" $U/api/v1/evidencia) == 401 ]] && ok "token falso → 401" || bad "token falso aceptado"
+[[ $(sqlq "SELECT COUNT(*) FROM auditoria_app WHERE accion='api_token_invalido'") -ge 2 ]] && ok "api_token_invalido auditado" || bad "token_invalido sin auditar"
+post usuarios -d accion=token_crear --data-urlencode "nombre=Gestor Cloudflare" -d dias=30 >/dev/null
 TK=$(grep -oP 'class="token num">\Ktg_[0-9a-f]{8}_[0-9a-f]{40}' /tmp/r2.html | head -1)
 [[ -n $TK ]] && ok "token creado y mostrado una vez" || bad "token no creado: $(msg)"
 curl -sk -b $J "$U/?v=usuarios" | grep -q "$TK" && bad "el token se vuelve a mostrar" || ok "el token no se vuelve a mostrar"
 [[ $(sqlq "SELECT COUNT(*) FROM tokens_gestor WHERE hash = '$(printf '%s' "${TK##*_}" | sha256sum | cut -d' ' -f1)'") == 1 ]] && ok "la base guarda solo el hash SHA-256" || bad "hash del token"
 sqlq "SELECT prefijo, hash FROM tokens_gestor" | grep -q "${TK##*_}" && bad "secreto del token en claro" || ok "secreto del token no está en claro"
-curl -sk -H "Authorization: Bearer $TK" -H "Origin: https://ti3062-$NNA.pages.dev" -D /tmp/hg.txt -o /tmp/evidencia-$NNA.json $U/api-gestor.php
-grep -qi "^access-control-allow-origin: https://ti3062-$NNA.pages.dev" /tmp/hg.txt && ok "CORS: origen del gestor permitido" || bad "CORS gestor: $(grep -i access-control /tmp/hg.txt)"
+curl -sk -H "Authorization: Bearer $TK" -H "Origin: https://plansec-$NNA.pages.dev" -D /tmp/hg.txt -o /tmp/evidencia-$NNA.json $U/api/v1/evidencia
+grep -qi "^access-control-allow-origin: https://plansec-$NNA.pages.dev" /tmp/hg.txt && ok "CORS: origen del gestor permitido" || bad "CORS gestor: $(grep -i access-control /tmp/hg.txt)"
 python3 - /tmp/evidencia-$NNA.json <<'PY' && ok "lectura en vivo válida (TLS, P13 denegado, sin hashes ni contraseñas)" || bad "evidencia leída"
 import json, sys
-d = json.load(open(sys.argv[1])); t = json.dumps(d)
-assert d["tipo"] == "evidencia-ti3062" and d["canal_bd"]["tls"].startswith("TLSv1.") and d["canal_bd"]["certificado_verificado"]
+d = json.load(open(sys.argv[1]))["dato"]; t = json.dumps(d)
+assert d["tipo"] == "evidencia-plansec" and d["canal_bd"]["tls"].startswith("TLSv1.") and d["canal_bd"]["certificado_verificado"]
 assert not any(x in t for x in ("$2y$", "$argon2", '"hash"', "password", "clave", "tg_"))
 assert any(p["id"] == "P13" and "DENEGADO" in p["obtenido"] for p in d["pruebas"]) and d["controles"]["AU-9"]
 assert "solo lectura" in d["exportado_por"]
 PY
-[[ $(sqlq "SELECT COUNT(*) FROM auditoria_app WHERE accion='lectura_gestor'") -ge 1 ]] && ok "lectura_gestor queda auditada" || bad "lectura sin auditar"
+[[ $(sqlq "SELECT COUNT(*) FROM auditoria_app WHERE accion='api_lectura_evidencia'") -ge 1 ]] && ok "api_lectura_evidencia queda auditada" || bad "lectura sin auditar"
 [[ -n $(sqlq "SELECT ultimo_uso FROM tokens_gestor WHERE activo = 1") ]] && ok "último uso del token registrado" || bad "ultimo_uso"
-[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TK" -H "Origin: https://sitio-ajeno.example" $U/api-gestor.php) == 403 ]] && ok "CORS: otro origen → 403" || bad "otro origen aceptado"
-curl -sk -o /dev/null -D /tmp/ho.txt -X OPTIONS -H "Origin: http://localhost:8711" -H "Access-Control-Request-Headers: authorization" $U/api-gestor.php
+[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TK" -H "Origin: https://sitio-ajeno.example" $U/api/v1/evidencia) == 403 ]] && ok "CORS: otro origen → 403" || bad "otro origen aceptado"
+curl -sk -o /dev/null -D /tmp/ho.txt -X OPTIONS -H "Origin: http://localhost:8711" -H "Access-Control-Request-Headers: authorization" $U/api/v1/evidencia
 grep -q " 204" /tmp/ho.txt && grep -qi "access-control-allow-headers: authorization" /tmp/ho.txt && ok "preflight OPTIONS del gestor local → 204" || bad "preflight: $(head -1 /tmp/ho.txt)"
 IDT=$(sqlq "SELECT id FROM tokens_gestor ORDER BY id DESC LIMIT 1")
 post usuarios -d accion=token_revocar -d id=$IDT >/dev/null
-[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TK" $U/api-gestor.php) == 401 ]] && ok "token revocado → 401" || bad "token revocado sigue leyendo"
+[[ $(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TK" $U/api/v1/evidencia) == 401 ]] && ok "token revocado → 401" || bad "token revocado sigue leyendo"
 IDA=$(sqlq "SELECT id FROM usuarios_app WHERE usuario='audi$NNA'")
 post usuarios -d accion=activo -d id=$IDA >/dev/null
 [[ $(curl -sk -b /tmp/cj-aud-$NNA -o /dev/null -w '%{http_code}' $U/api.php) == 401 ]] && ok "AC-2: la sesión de un usuario desactivado se corta de inmediato" || bad "usuario desactivado conserva la sesión"
 [[ $(login oper$NNA "Operador-Clave-2026") == 303 ]] || bad "login operador"
-post usuarios -d accion=token_crear --data-urlencode "nombre=Intento operador" >/dev/null
+post usuarios -d accion=token_crear --data-urlencode "nombre=Intento operador" -d dias=30 >/dev/null
 [[ $(sqlq "SELECT COUNT(*) FROM tokens_gestor WHERE nombre='Intento operador'") == 0 ]] && ok "el operador no puede crear tokens del gestor" || bad "operador creó token"
 for i in 1 2 3 4 5; do login oper$NNA "mala-clave-$i" >/dev/null; done
 [[ $(login oper$NNA "Operador-Clave-2026") == 200 ]] && ok "cuenta bloqueada tras 5 intentos (clave correcta rechazada)" || bad "sin bloqueo"

@@ -1,0 +1,59 @@
+# Demo local de PlanSec-Cloud con una ferretería ficticia.
+#   docker compose up --build          App: https://localhost:8443 · Gestor: http://localhost:8080
+#   docker compose logs app            muestra las credenciales, que se crean al azar en el primer arranque
+#   docker compose down -v             borra todo
+# Reproduce la app, la base con TLS y el gestor. No reproduce la VPC, los Security Groups, el hardening de Ubuntu ni LUKS.
+name: plansec-demo
+
+x-comun: &comun
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  preparar:
+    <<: *comun
+    build: { context: ., dockerfile: demo/Dockerfile, target: app }
+    command: ["bash", "/plansec/preparar.sh"]
+    network_mode: none
+    volumes: ["secretos-bd:/secretos-bd", "secretos-web:/secretos-web"]
+
+  bd:
+    build: { context: ., dockerfile: demo/Dockerfile, target: bd }
+    command: >
+      postgres -c ssl=on -c ssl_cert_file=/secretos-bd/bd.crt -c ssl_key_file=/secretos-bd/bd.key
+      -c ssl_min_protocol_version=TLSv1.2 -c hba_file=/plansec/pg_hba.conf
+    environment: { POSTGRES_PASSWORD_FILE: /secretos-bd/postgres }
+    volumes: ["secretos-bd:/secretos-bd:ro", "datos:/var/lib/postgresql/data"]
+    networks: [privada]                 # sin puertos publicados y sin salida a Internet, como la subred privada
+    depends_on: { preparar: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-q"]
+      interval: 5s
+      retries: 30
+
+  app:
+    <<: *comun
+    build: { context: ., dockerfile: demo/Dockerfile, target: app }
+    volumes: ["secretos-web:/secretos-web"]
+    ports: ["127.0.0.1:8443:443"]
+    networks: [publica, privada]
+    depends_on: { bd: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "https://localhost/api/v1/salud"]
+      interval: 10s
+      start_period: 20s
+      retries: 6
+
+  gestor:
+    <<: *comun
+    build: { context: ., dockerfile: demo/Dockerfile, target: gestor }
+    ports: ["127.0.0.1:8080:80"]
+    networks: [publica]
+
+networks:
+  publica: {}
+  privada: { internal: true }
+
+volumes:
+  secretos-bd: {}
+  secretos-web: {}
+  datos: {}

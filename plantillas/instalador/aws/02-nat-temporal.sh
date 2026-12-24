@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Salida TEMPORAL a Internet para la subred privada (solo para instalar paquetes en bd-NN).
 # Uso: bash 02-nat-temporal.sh crear | eliminar | estado
-# El estado final evaluado debe quedar SIN salida: ejecuta "eliminar" apenas termines de instalar.
+# El estado final debe quedar SIN salida: ejecuta "eliminar" apenas termines de instalar.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; source "$DIR/../config.env"; source "$DIR/infra-$NN.env"
 export AWS_DEFAULT_REGION=$REGION

@@ -15,7 +15,7 @@ Gestionar el ciclo de vida de las cuentas: creación, asignación, revisión y d
 ## Dónde aparece en el código
 
 - [[50-app (sh)]]
-- [[LEEME (md) · pruebas]]
+- [[capturas (sh)]]
 - [[diccionario]]
 - [[generar]]
 - [[nucleo (php)]]

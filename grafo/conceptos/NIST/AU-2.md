@@ -14,6 +14,10 @@ Definir qué eventos se registran.
 
 ## Dónde aparece en el código
 
+- [[04-cloudtrail (sh)]]
+- [[api_rest (php)]]
+- [[capturas (sh)]]
+- [[capturas-aws (sh)]]
 - [[diccionario]]
 - [[generar]]
 - [[nucleo (php)]]

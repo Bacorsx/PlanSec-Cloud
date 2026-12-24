@@ -27,13 +27,13 @@ echo "token = tg_0123abcd_$(printf 'a%.0s' {1..40})" > notas-gestor.txt; git add
 touch db.ini; git add -f db.ini; bash app-aws/instalador/verificar-secretos.sh >/dev/null 2>&1 && bad "db.ini no detectado" || ok "db.ini detectado"
 cd /
 
-t "05-tras-reinicio.sh (LUKS cerrado como tras reiniciar el laboratorio)"
-cd $P/app-aws/instalador
+t "05-tras-reinicio.sh (LUKS cerrado como tras reiniciar)"
+cd $P/app-aws/instalador || exit 1
 CLAVE='Frase-LUKS-de-prueba-2026'
 mountpoint -q /respaldos || bash bd/02-luks-respaldos.sh abrir <<<"$CLAVE" >/dev/null 2>&1
-[[ -x /etc/update-motd.d/99-ti3062-luks ]] && ok "aviso de inicio de sesión instalado" || bad "falta /etc/update-motd.d/99-ti3062-luks"
+[[ -x /etc/update-motd.d/99-plansec-luks ]] && ok "aviso de inicio de sesión instalado" || bad "falta /etc/update-motd.d/99-plansec-luks"
 bash bd/02-luks-respaldos.sh cerrar >/dev/null 2>&1
-/etc/update-motd.d/99-ti3062-luks | grep -q "CERRADO" && ok "el aviso aparece con el volumen cerrado" || bad "sin aviso con el volumen cerrado"
+/etc/update-motd.d/99-plansec-luks | grep -q "CERRADO" && ok "el aviso aparece con el volumen cerrado" || bad "sin aviso con el volumen cerrado"
 touch -d '30 hours ago' /respaldos 2>/dev/null
 expect <<EOF > /tmp/reinicio.log 2>&1
 set timeout 120
@@ -43,5 +43,5 @@ expect eof
 EOF
 mountpoint -q /respaldos && ok "volumen abierto y montado" || { bad "no montó /respaldos"; tail -20 /tmp/reinicio.log; }
 grep -aq "Resumen para la bitácora" /tmp/reinicio.log && ok "resumen para la bitácora: $(grep -a '  - ' /tmp/reinicio.log | tr -d '\r' | tr '\n' ' ' | cut -c1-200)" || bad "sin resumen"
-/etc/update-motd.d/99-ti3062-luks | grep -q "CERRADO" && bad "aviso con el volumen abierto" || ok "sin aviso con el volumen abierto"
+/etc/update-motd.d/99-plansec-luks | grep -q "CERRADO" && bad "aviso con el volumen abierto" || ok "sin aviso con el volumen abierto"
 echo -e "\nFALLAS: $FALLAS"

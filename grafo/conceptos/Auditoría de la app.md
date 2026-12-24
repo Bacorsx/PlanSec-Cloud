@@ -9,11 +9,11 @@ Tabla auditoria_app: cada acción con usuario, fecha e IP; la app no puede borra
 
 - [[01-configurar-bd (sh)]]
 - [[50-app (sh)]]
+- [[60-app-local (sh)]]
 - [[GUIA-AWS-MANUAL (md)]]
-- [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
 - [[README-APP (md)]]
-- [[api-gestor (php)]]
+- [[api_rest (php)]]
+- [[bd-iniciar (sh)]]
 - [[crear-usuario (php)]]
 - [[diccionario]]
 - [[evidencia (php)]]
@@ -22,6 +22,7 @@ Tabla auditoria_app: cada acción con usuario, fecha e IP; la app no puede borra
 - [[index (php)]]
 - [[nucleo (php)]]
 - [[patrones (php)]]
+- [[semilla (php)]]
 - [[temas]]
 
 Ver [[Flujo]] · [[Diccionario del proyecto]]

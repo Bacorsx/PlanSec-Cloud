@@ -17,7 +17,7 @@ Fuente: [[diccionario]] · 46 controles NIST · 15 términos · 21 requisitos de
 - **SC · Protección de sistemas y comunicaciones**: [[SC-12]] · [[SC-13]] · [[SC-23]] · [[SC-28]] · [[SC-5]] · [[SC-7]] · [[SC-8]]
 - **SI · Integridad del sistema**: [[SI-10]] · [[SI-11]] · [[SI-2]] · [[SI-4]]
 
-## Patrones y temáticas
+## Patrones y rubros
 
 - **reservas**: VetCuidado (veterinaria), ReservaYa (canchas), SonrisaAgenda (dental), HostalCoquimbo (hostal)
 - **prestamos**: BiblioRed (biblioteca), LabPresta (laboratorio)
@@ -27,4 +27,4 @@ Fuente: [[diccionario]] · 46 controles NIST · 15 términos · 21 requisitos de
 
 ## Conceptos
 
-[[Capa de enfoque]] · [[Capa de informe]] · [[Paquete de evidencia]] · [[Token del gestor]] · [[Borrador precargado]] · [[Diccionario]] · [[Patrón de negocio]] · [[Variabilidad por estudiante]] · [[VPC y subredes]] · [[Security Groups]] · [[NAT temporal]] · [[IP elástica]] · [[TLS web→bd]] · [[CA del proyecto]] · [[HTTPS]] · [[MFA TOTP]] · [[LUKS]] · [[auditd]] · [[Auditoría de la app]] · [[Roles de la app]] · [[Bloqueo por intentos]] · [[Sesión segura]] · [[CSRF y CSP]] · [[Respaldo cifrado]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[Manifiesto de scripts]] · [[Revisión de secretos]] · [[PDF desde los datos]] · [[Cloudflare Pages]] · [[AWS Academy]] · [[Pruebas P1–P13]]
+[[Capa de enfoque]] · [[Capa de informe]] · [[Paquete de evidencia]] · [[Token del gestor]] · [[Borrador precargado]] · [[Diccionario]] · [[Patrón de negocio]] · [[Configuración del despliegue]] · [[API v1]] · [[Límite de peticiones]] · [[CloudTrail]] · [[Copia en S3]] · [[Cifrado EBS e IMDSv2]] · [[VPC y subredes]] · [[Security Groups]] · [[NAT temporal]] · [[IP elástica]] · [[TLS web→bd]] · [[CA del proyecto]] · [[HTTPS]] · [[MFA TOTP]] · [[LUKS]] · [[auditd]] · [[Auditoría de la app]] · [[Roles de la app]] · [[Bloqueo por intentos]] · [[Sesión segura]] · [[CSRF y CSP]] · [[Respaldo cifrado]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[Manifiesto de scripts]] · [[Revisión de secretos]] · [[PDF desde los datos]] · [[Cloudflare Pages]] · [[Pruebas P1–P13]]

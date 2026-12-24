@@ -5,8 +5,8 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; source "$DIR/../config.env"
 [[ $EUID -eq 0 ]] || { echo "Ejecuta con sudo"; exit 1; }
-MAP="respaldos_$NN"; ESTADO=/etc/ti3062-luks-dispositivo
-mkdir -p /etc/ti3062 2>/dev/null || true
+MAP="respaldos_$NN"; ESTADO=/etc/plansec-luks-dispositivo
+mkdir -p /etc/plansec 2>/dev/null || true
 
 case "${1:-}" in
   abrir)  DEV=$(cat $ESTADO); cryptsetup open "$DEV" "$MAP"; mount /dev/mapper/$MAP /respaldos; df -h /respaldos; exit 0 ;;
@@ -20,7 +20,7 @@ if [[ -z "$DEV" ]]; then
 fi
 if [[ -z "$DEV" ]]; then
   echo "No hay disco extra; se usará un contenedor cifrado en archivo (1 GB)."
-  mkdir -p /var/lib/ti3062; DEV=/var/lib/ti3062/respaldos.luks
+  mkdir -p /var/lib/plansec; DEV=/var/lib/plansec/respaldos.luks
   [[ -f $DEV ]] || fallocate -l 1G $DEV
 fi
 if [[ -b "$DEV" ]]; then
@@ -38,14 +38,14 @@ mkfs.ext4 -q -L respaldos /dev/mapper/$MAP
 mkdir -p /respaldos && mount /dev/mapper/$MAP /respaldos
 chown root:root /respaldos && chmod 700 /respaldos
 echo "$DEV" > $ESTADO
-# Aviso al iniciar sesión cuando el volumen quedó cerrado (AWS Academy detiene la instancia al cerrar el laboratorio)
-cat > /etc/update-motd.d/99-ti3062-luks <<'EOF'
+# Aviso al iniciar sesión cuando el volumen quedó cerrado (por ejemplo, tras detener la instancia)
+cat > /etc/update-motd.d/99-plansec-luks <<'EOF'
 #!/bin/sh
 if ! mountpoint -q /respaldos; then
-  printf '\n\033[1;33m⚠ TI3062: /respaldos (LUKS) está CERRADO. Los respaldos diarios fallarán.\033[0m\n'
+  printf '\n\033[1;33m⚠ PlanSec: /respaldos (LUKS) está CERRADO. Los respaldos diarios fallarán.\033[0m\n'
   printf '  Ejecuta: sudo bash <repositorio>/app-aws/instalador/bd/05-tras-reinicio.sh\n\n'
 fi
 EOF
-chmod 755 /etc/update-motd.d/99-ti3062-luks
+chmod 755 /etc/update-motd.d/99-plansec-luks
 echo "== Evidencia"; cryptsetup luksDump "$DEV" | head -20; lsblk -f; df -h /respaldos
-echo -e "\n✅ /respaldos cifrado con LUKS2. Tras cada reinicio del laboratorio: sudo bash $DIR/05-tras-reinicio.sh"
+echo -e "\n✅ /respaldos cifrado con LUKS2. Tras cada reinicio de la instancia: sudo bash $DIR/05-tras-reinicio.sh"

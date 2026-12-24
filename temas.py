@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Temáticas de la aplicación del caso (la app que corre en web-NN).
+"""Rubros de la aplicación (la app que corre en web-NN).
 
 Cada temática tiene un PATRÓN de negocio que define sus funciones (no es solo un formulario o bitácora):
   inventario  → stock por ítem, movimientos de entrada/salida con validación de stock, stock crítico, valorización

@@ -6,7 +6,7 @@ archivo: plantillas/githooks/pre-push
 
 Hook de git: revisa secretos antes de cada push. Actívalo una vez con:  git config core.hooksPath .githooks
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/githooks/pre-push>)
+[Abrir el archivo](<../../../../plantillas/githooks/pre-push>)
 
 ## Usa
 
@@ -14,14 +14,11 @@ Hook de git: revisa secretos antes de cada push. Actívalo una vez con:  git con
 
 ## Lo usan
 
-- [[README (md) · generador]]
 - [[generar]]
 - [[generar_grafo (py)]]
-- [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
+- [[README (md) · documentos]]
 - [[verificar-secretos (sh)]]
 - [[80-capas (sh)]]
-- [[LEEME (md) · pruebas]]
 
 ## Conceptos
 

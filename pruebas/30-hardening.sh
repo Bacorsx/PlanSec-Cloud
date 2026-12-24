@@ -2,7 +2,7 @@
 # Hardening + P5, P6, P7 con SSH real, TOTP real (oathtool) y auditd
 # Uso: bash 30-hardening.sh <proyecto> <web|bd>
 set -uo pipefail
-P="${1:?proyecto}"; ROL="${2:?web|bd}"; source "$P/app-aws/instalador/config.env"; cd "$P/app-aws/instalador"
+P="${1:?proyecto}"; ROL="${2:?web|bd}"; source "$P/app-aws/instalador/config.env"; cd "$P/app-aws/instalador" || exit 1
 ok() { echo -e "\e[32m[OK]\e[0m $*"; }; bad() { echo -e "\e[31m[FALLA]\e[0m $*"; FALLAS=$((FALLAS+1)); }; FALLAS=0
 t() { echo -e "\n\e[1;36m### $*\e[0m"; }
 PW='Clave-Usuario-2026'; K=/root/keys-$NN; mkdir -p $K llaves
@@ -29,7 +29,7 @@ for g in $G_ADMIN $G_DEV $G_AUDIT; do getent group $g >/dev/null && ok "grupo $g
 for u in $U_ADMIN $U_DEV $U_AUDIT; do [[ $u == *$NN ]] && id $u >/dev/null 2>&1 && ok "usuario $u (sufijo $NN)" || bad "usuario $u"; done
 [[ $(stat -c %a /srv/areas/administracion) == 2770 && $(stat -c %G /srv/areas/desarrollo) == $G_DEV ]] && ok "directorios por área restringidos" || bad "directorios"
 runuser -u $U_DEV -- ls /srv/areas/administracion >/dev/null 2>&1 && bad "dev lee área admin" || ok "dev no accede al área de administración"
-grep -h "ALL=" /etc/sudoers.d/2*-ti3062-* /etc/sudoers.d/3*-ti3062-* | grep -qE "\) ALL$|NOPASSWD: ALL" && bad "ALL para no administradores" || ok "sin ALL para desarrollo/auditoría"
+grep -h "ALL=" /etc/sudoers.d/2*-plansec-* /etc/sudoers.d/3*-plansec-* | grep -qE "\) ALL$|NOPASSWD: ALL" && bad "ALL para no administradores" || ok "sin ALL para desarrollo/auditoría"
 
 t "SSH efectivo"
 S=$(sshd -T 2>/dev/null)
@@ -89,8 +89,8 @@ else
 fi
 
 t "99-cerrar-ubuntu.sh (como $U_ADMIN)"
-rm -rf /srv/areas/administracion/ti3062-$NN; cp -r "$P" /srv/areas/administracion/; chgrp -R $G_ADMIN /srv/areas/administracion/ti3062-$NN
-echo "$PW" | runuser -u $U_ADMIN -- sudo -S bash /srv/areas/administracion/ti3062-$NN/app-aws/instalador/comun/99-cerrar-ubuntu.sh > /tmp/cerrar.log 2>&1 && ok "cuenta ubuntu bloqueada" || { bad "cerrar ubuntu"; tail /tmp/cerrar.log; }
+rm -rf /srv/areas/administracion/plansec-$NN; cp -r "$P" /srv/areas/administracion/; chgrp -R $G_ADMIN /srv/areas/administracion/plansec-$NN
+echo "$PW" | runuser -u $U_ADMIN -- sudo -S bash /srv/areas/administracion/plansec-$NN/app-aws/instalador/comun/99-cerrar-ubuntu.sh > /tmp/cerrar.log 2>&1 && ok "cuenta ubuntu bloqueada" || { bad "cerrar ubuntu"; tail /tmp/cerrar.log; }
 passwd -S ubuntu | grep -q " L " && ok "ubuntu: L (bloqueada)" || bad "ubuntu no bloqueada"
 sshd -T | grep "^allowgroups" | grep -qw ubuntu && bad "ubuntu sigue en AllowGroups" || ok "AllowGroups sin ubuntu"
 grep -q "pam_google_authenticator.so nullok" /etc/pam.d/sshd && bad "PAM conserva nullok" || ok "PAM sin nullok: TOTP obligatorio"
