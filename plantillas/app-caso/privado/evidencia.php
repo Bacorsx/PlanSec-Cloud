@@ -1,7 +1,7 @@
 <?php
-/* Paquete de evidencia de la CAPA DE ENFOQUE para la CAPA DE INFORME (TI3062 NN {{NN}}).
+/* Paquete de evidencia de la app para el gestor (PlanSec {{NN}}).
  * Solo datos medidos en este servidor: no incluye contraseñas, hashes ni datos personales de los registros.
- * El gestor (otra aplicación) lo lee en vivo por api-gestor.php con un token de solo lectura. */
+ * El gestor (otra aplicación) lo lee por GET /api/v1/evidencia con un token de servicio de solo lectura. */
 declare(strict_types=1);
 
 function evidencia_app(string $quien = ''): array {
@@ -12,8 +12,8 @@ function evidencia_app(string $quien = ''): array {
     foreach (filas('SELECT accion, COUNT(*) AS n, MAX(fecha) AS ultima FROM auditoria_app GROUP BY accion ORDER BY accion') as $r) {
         $aud[$r['accion']] = ['n' => (int)$r['n'], 'ultima' => local($r['ultima'], 'd-m-Y H:i')];
     }
-    $ev = fn(string $a): int => $aud[$a]['n'] ?? 0;
-    $ult = fn(string $a): string => $aud[$a]['ultima'] ?? '—';
+    $ev = fn(string $a): int => ($aud[$a]['n'] ?? 0) + ($aud["api_$a"]['n'] ?? 0);   // interfaz web + API
+    $ult = fn(string $a): string => $aud[$a]['ultima'] ?? $aud["api_$a"]['ultima'] ?? '—';
     $roles = [];
     foreach (filas('SELECT rol, COUNT(*) AS n, SUM(activo) AS activos FROM usuarios_app GROUP BY rol ORDER BY rol') as $r) {
         $roles[$r['rol']] = ['total' => (int)$r['n'], 'activos' => (int)$r['activos']];
@@ -43,11 +43,11 @@ function evidencia_app(string $quien = ''): array {
          'obtenido' => "Intento de DELETE sobre auditoria_app con el usuario de la aplicación: $au9 ($hora)."],
     ];
     return [
-        'tipo' => 'evidencia-ti3062', 'version' => 1, 'nn' => '{{NN}}', 'app' => $TEMA['nombre_app'], 'patron' => PATRON(),
+        'tipo' => 'evidencia-plansec', 'version' => 1, 'nn' => '{{NN}}', 'app' => $TEMA['nombre_app'], 'patron' => PATRON(),
         'generado' => local(ahora_utc(), 'd-m-Y H:i:s'), 'servidor' => gethostname(),
         'exportado_por' => $quien !== '' ? $quien : (($_SESSION['usuario'] ?? '-') . ' (' . (ROLES[$_SESSION['rol'] ?? ''] ?? '-') . ')'),
         'https' => es_https(),
-        'canal_bd' => ['tls' => $canal['tls'], 'cifrado' => $canal['cipher'], 'certificado_verificado' => $canal['verificado'], 'latencia_ms' => $canal['ms'], 'bd' => $canal['bd']],
+        'canal_bd' => ['tls' => $canal['tls'], 'cifrado' => $canal['cipher'], 'certificado_verificado' => $canal['verificado'], 'latencia_ms' => $canal['ms']],
         'cabeceras' => array_values(array_filter(headers_list(), fn($h) => (bool)preg_match('/^(Content-Security-Policy|Strict-Transport-Security|Permissions-Policy|Cache-Control):/i', $h))),
         'tablas' => ['usuarios_app' => $cuenta('usuarios_app'), $P => $np, $H => $nh, 'auditoria_app' => $cuenta('auditoria_app')],
         'usuarios_por_rol' => $roles,

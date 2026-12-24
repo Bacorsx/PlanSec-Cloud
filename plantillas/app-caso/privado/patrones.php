@@ -44,6 +44,51 @@ function p_columnas_padre(): array {   // [titulo, fn(fila) => html]
     };
 }
 
+/* ------------------------------------------------ maestro (padre): crear, editar, activar — lo usan la UI y la API */
+function p_campos_padre_todos(): array { global $TEMA; return array_merge($TEMA['padre']['campos'], p_campos_padre()); }
+function p_padre_guardar(array $src, ?int $id = null): array {   // [id, mensaje]
+    global $TEMA; $P = $TEMA['padre'];
+    exigir('operador');
+    $d = validar(p_campos_padre_todos(), $src);
+    if (isset($d['stock_minimo'])) $d['stock_minimo'] = entero($d['stock_minimo'], 0, 1000000, 'Stock mínimo');
+    if (isset($d['duracion_dias'])) $d['duracion_dias'] = entero($d['duracion_dias'], 1, 3650, 'Duración');
+    if ($id === null) {
+        $extra = ['activo' => 1, 'creado_en' => ahora_utc()] + (PATRON() === 'inventario' ? ['stock' => 0] : []) + (PATRON() === 'prestamos' ? ['estado_item' => 'Disponible'] : []);
+        $id = insertar($P['tabla'], $d + $extra);
+        auditar('crear', $P['tabla'], "#$id " . reset($d));
+        return [$id, ucfirst($P['singular']) . ' registrado.'];
+    }
+    $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($d)));
+    if (!ejecutar("UPDATE {$P['tabla']} SET $set WHERE id = ?", [...array_values($d), $id])) throw new RuntimeException('No se encontró el registro.');
+    auditar('editar', $P['tabla'], "#$id " . json_encode($d, JSON_UNESCAPED_UNICODE));
+    return [$id, ucfirst($P['singular']) . ' actualizado.'];
+}
+/* Activar o desactivar (borrado lógico: el registro y su historial se conservan; la app no tiene DELETE). $valor null = alternar */
+function p_padre_activo(int $id, ?int $valor = null): string {
+    global $TEMA; $P = $TEMA['padre'];
+    exigir('admin');
+    $n = $valor === null ? ejecutar("UPDATE {$P['tabla']} SET activo = 1 - activo WHERE id = ?", [$id])
+                         : ejecutar("UPDATE {$P['tabla']} SET activo = ? WHERE id = ?", [$valor ? 1 : 0, $id]);
+    if (!$n && !fila("SELECT id FROM {$P['tabla']} WHERE id = ?", [$id])) throw new RuntimeException('No se encontró el registro.');
+    auditar('activar_desactivar', $P['tabla'], "#$id" . ($valor === null ? '' : ($valor ? ' → activo' : ' → inactivo')));
+    return 'Estado actualizado.';
+}
+/* Campos que la API acepta al registrar una operación (además de los campos del hijo) */
+function p_campos_api_hijo(): array {
+    return array_merge([FK()], match (PATRON()) {
+        'inventario' => ['tipo', 'cantidad'],
+        'reservas' => V('modo') === 'rango' ? ['fecha', 'fecha_fin'] : ['fecha', 'bloque'],
+        'prestamos' => ['fecha_compromiso'],
+        'ordenes' => ['nivel', 'monto'],
+        'membresias' => ['fecha_inicio'],
+        default => [],
+    });
+}
+/* Acción de anulación del patrón (DELETE lógico por la API); null si el patrón no anula: avanza o se devuelve */
+function p_accion_anular(): ?string {
+    return match (PATRON()) { 'reservas' => 'cancelar', 'membresias' => 'suspender', default => null };
+}
+
 /* ------------------------------------------------ formulario de la operación principal */
 function p_form_hijo(): string {
     $h = '';
@@ -100,7 +145,7 @@ function p_registrar(array $datos, array $post): string {
                 $nuevo = (int)$it['stock'] + $tipos[$tipo] * $cant;
                 if ($nuevo < 0) throw new RuntimeException('Stock insuficiente: hay ' . num($it['stock']) . ' ' . V('unidad') . ' de «' . etiqueta_padre($it) . '».');
                 ejecutar('UPDATE ' . PT() . ' SET stock = ? WHERE id = ?', [$nuevo, $fk]);
-                $id = insertar(HT(), $base + ['tipo' => $tipo, 'cantidad' => $cant, 'monto' => V('precio') ? $cant * (float)$it['precio'] : 0]);
+                $id = insertar(HT(), $base + ['tipo' => $tipo, 'cantidad' => $cant, 'monto' => V('precio') ? $cant * (float)$it['precio'] : 0]); $GLOBALS['P_ULTIMO_ID'] = $id;
                 auditar('registrar', HT(), "#$id $tipo $cant de " . etiqueta_padre($it) . " (stock $it[stock] → $nuevo)");
                 $aviso = $nuevo <= (int)$it['stock_minimo'] ? ' ⚠ Quedó en stock crítico.' : '';
                 return "$tipo registrado. Stock de «" . etiqueta_padre($it) . "»: $nuevo." . $aviso;
@@ -124,7 +169,7 @@ function p_registrar(array $datos, array $post): string {
                 $r = bloquear_padre($fk);   // serializa las reservas del mismo recurso
                 $n = (int)valor('SELECT COUNT(*) FROM ' . HT() . ' WHERE ' . FK() . " = ? AND estado = 'Confirmada' AND $cruce", array_merge([$fk], $par));
                 if ($n > 0) throw new RuntimeException('«' . etiqueta_padre($r) . '» ya tiene una reserva confirmada que se cruza con ese horario.');
-                $id = insertar(HT(), $base + $extra + ['estado' => 'Confirmada']);
+                $id = insertar(HT(), $base + $extra + ['estado' => 'Confirmada']); $GLOBALS['P_ULTIMO_ID'] = $id;
                 auditar('registrar', HT(), "#$id " . etiqueta_padre($r) . ' ' . implode(' ', $extra));
                 return 'Reserva confirmada para «' . etiqueta_padre($r) . '» (' . fecha($extra['fecha']) . ' ' . ($extra['bloque'] ?? 'al ' . fecha($extra['fecha_fin'])) . ').';
             });
@@ -133,7 +178,7 @@ function p_registrar(array $datos, array $post): string {
             if ($fc < hoy() || $fc > dias(hoy(), 60)) throw new RuntimeException('La devolución debe estar entre hoy y 60 días más.');
             return tx(function () use ($fk, $fc, $base) {
                 $it = bloquear_padre($fk, "AND estado_item = 'Disponible'");
-                $id = insertar(HT(), $base + ['fecha_prestamo' => hoy(), 'fecha_compromiso' => $fc, 'estado' => 'Activo']);
+                $id = insertar(HT(), $base + ['fecha_prestamo' => hoy(), 'fecha_compromiso' => $fc, 'estado' => 'Activo']); $GLOBALS['P_ULTIMO_ID'] = $id;
                 ejecutar('UPDATE ' . PT() . " SET estado_item = 'Prestado' WHERE id = ?", [$fk]);
                 auditar('registrar', HT(), "#$id préstamo de " . etiqueta_padre($it) . " hasta $fc");
                 return 'Préstamo registrado: «' . etiqueta_padre($it) . '» debe devolverse el ' . fecha($fc) . '.';
@@ -144,7 +189,7 @@ function p_registrar(array $datos, array $post): string {
             $monto = null;
             if (V('monto') && ($post['monto'] ?? '') !== '') $monto = entero($post['monto'], 0, 999999999, V('monto'));
             $it = fila('SELECT * FROM ' . PT() . ' WHERE id = ? AND activo = 1', [$fk]) ?? throw new RuntimeException('Registro no válido.');
-            $id = insertar(HT(), $base + ['nivel' => $niv, 'estado' => V('estados')[0], 'monto' => $monto, 'actualizado_en' => ahora_utc()]);
+            $id = insertar(HT(), $base + ['nivel' => $niv, 'estado' => V('estados')[0], 'monto' => $monto, 'actualizado_en' => ahora_utc()]); $GLOBALS['P_ULTIMO_ID'] = $id;
             auditar('registrar', HT(), "#$id $niv en " . etiqueta_padre($it));
             return ucfirst($GLOBALS['TEMA']['hijo']['singular']) . " #$id abierto en estado «" . V('estados')[0] . '».';
         case 'membresias':
@@ -152,7 +197,7 @@ function p_registrar(array $datos, array $post): string {
             if ($fi < dias(hoy(), -30) || $fi > dias(hoy(), 30)) throw new RuntimeException('La fecha de inicio debe estar a ±30 días de hoy.');
             $plan = fila('SELECT * FROM ' . PT() . ' WHERE id = ? AND activo = 1', [$fk]) ?? throw new RuntimeException('Plan no válido.');
             $ff = dias($fi, (int)$plan['duracion_dias']);
-            $id = insertar(HT(), $base + ['fecha_inicio' => $fi, 'fecha_fin' => $ff, 'estado' => 'Activa']);
+            $id = insertar(HT(), $base + ['fecha_inicio' => $fi, 'fecha_fin' => $ff, 'estado' => 'Activa']); $GLOBALS['P_ULTIMO_ID'] = $id;
             auditar('registrar', HT(), "#$id plan " . etiqueta_padre($plan) . " {$fi}→{$ff}");
             return 'Inscripción registrada en «' . etiqueta_padre($plan) . '», vigente hasta el ' . fecha($ff) . '.';
     }

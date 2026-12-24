@@ -6,7 +6,7 @@ archivo: pruebas/90-todo.sh
 
 Corre toda la verificación: generador, matriz de la app, LUKS/respaldo y capas (secretos, revisión, tras reinicio).
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/pruebas/90-todo.sh>)
+[Abrir el archivo](<../../../pruebas/90-todo.sh>)
 
 ## Usa
 
@@ -17,7 +17,7 @@ Corre toda la verificación: generador, matriz de la app, LUKS/respaldo y capas 
 
 ## Lo usan
 
-- [[LEEME (md) · pruebas]]
+- [[LEEME (md)]]
 
 ## Conceptos
 

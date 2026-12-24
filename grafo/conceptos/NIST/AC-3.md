@@ -15,11 +15,12 @@ Aplicar las autorizaciones aprobadas en cada acceso a información o funciones.
 ## Dónde aparece en el código
 
 - [[50-app (sh)]]
-- [[PASO-A-PASO (md)]]
+- [[api_rest (php)]]
 - [[app (js) · informe]]
 - [[diccionario]]
 - [[evidencia (php)]]
 - [[generar]]
+- [[nucleo (php)]]
 - [[temas]]
 
 Ver [[Diccionario del proyecto]]

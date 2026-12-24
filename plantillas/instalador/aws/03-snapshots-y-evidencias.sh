@@ -11,8 +11,8 @@ if [[ "$MODO" == snapshots || "$MODO" == todo ]]; then
   for INST in "$WEB" "$BD"; do
     NOMBRE=$(aws ec2 describe-instances --instance-ids "$INST" --query 'Reservations[0].Instances[0].Tags[?Key==`Name`].Value|[0]' --output text)
     for VOL in $(aws ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$INST" --query 'Volumes[].VolumeId' --output text); do
-      SNAP=$(aws ec2 create-snapshot --volume-id "$VOL" --description "ti3062-$NN $NOMBRE $(date +%F)" \
-        --tag-specifications "ResourceType=snapshot,Tags=[{Key=Name,Value=snap-$NOMBRE-$(date +%Y%m%d)},{Key=Proyecto,Value=ti3062-$NN}]" --query SnapshotId --output text)
+      SNAP=$(aws ec2 create-snapshot --volume-id "$VOL" --description "plansec-$NN $NOMBRE $(date +%F)" \
+        --tag-specifications "ResourceType=snapshot,Tags=[{Key=Name,Value=snap-$NOMBRE-$(date +%Y%m%d)},{Key=Proyecto,Value=plansec-$NN}]" --query SnapshotId --output text)
       echo "Snapshot $SNAP de $VOL ($NOMBRE)"
     done
   done
@@ -22,8 +22,8 @@ if [[ "$MODO" == ami || "$MODO" == todo ]]; then
   for INST in "$WEB" "$BD"; do
     NOMBRE=$(aws ec2 describe-instances --instance-ids "$INST" --query 'Reservations[0].Instances[0].Tags[?Key==`Name`].Value|[0]' --output text)
     AMI=$(aws ec2 create-image --instance-id "$INST" --no-reboot --name "ami-$NOMBRE-$(date +%Y%m%d-%H%M)" \
-      --description "ti3062-$NN $NOMBRE endurecida (recuperacion)" \
-      --tag-specifications "ResourceType=image,Tags=[{Key=Name,Value=ami-$NOMBRE},{Key=Proyecto,Value=ti3062-$NN}]" --query ImageId --output text)
+      --description "plansec-$NN $NOMBRE endurecida (recuperacion)" \
+      --tag-specifications "ResourceType=image,Tags=[{Key=Name,Value=ami-$NOMBRE},{Key=Proyecto,Value=plansec-$NN}]" --query ImageId --output text)
     echo "AMI $AMI de $NOMBRE (relanzar: misma subred, IP privada $([[ $INST == "$WEB" ]] && echo "$WEB_IP" || echo "$BD_IP") y su SG)"
   done
 fi
@@ -36,7 +36,7 @@ if [[ "$MODO" == evidencias || "$MODO" == todo ]]; then
   echo "== sg-web-$NN";     aws ec2 describe-security-groups --group-ids "$SGWEB" --query 'SecurityGroups[0].IpPermissions[].[FromPort,IpRanges[].CidrIp|join(`,`,@),UserIdGroupPairs[].GroupId|join(`,`,@)]' --output table
   echo "== sg-bd-$NN";      aws ec2 describe-security-groups --group-ids "$SGBD" --query 'SecurityGroups[0].IpPermissions[].[FromPort,IpRanges[].CidrIp|join(`,`,@),UserIdGroupPairs[].GroupId|join(`,`,@)]' --output table
   echo "== Instancias";     aws ec2 describe-instances --instance-ids "$WEB" "$BD" --query 'Reservations[].Instances[].[Tags[?Key==`Name`].Value|[0],PrivateIpAddress,PublicIpAddress,Placement.AvailabilityZone,State.Name]' --output table
-  echo "== IP elástica";    aws ec2 describe-addresses --filters "Name=tag:Proyecto,Values=ti3062-$NN" --query 'Addresses[].[PublicIp,InstanceId,AllocationId]' --output table
-  echo "== AMIs";           aws ec2 describe-images --owners self --filters "Name=tag:Proyecto,Values=ti3062-$NN" --query 'Images[].[ImageId,Name,State,CreationDate]' --output table
-  echo "== Snapshots";      aws ec2 describe-snapshots --owner-ids self --filters "Name=tag:Proyecto,Values=ti3062-$NN" --query 'Snapshots[].[SnapshotId,VolumeId,StartTime,State]' --output table
+  echo "== IP elástica";    aws ec2 describe-addresses --filters "Name=tag:Proyecto,Values=plansec-$NN" --query 'Addresses[].[PublicIp,InstanceId,AllocationId]' --output table
+  echo "== AMIs";           aws ec2 describe-images --owners self --filters "Name=tag:Proyecto,Values=plansec-$NN" --query 'Images[].[ImageId,Name,State,CreationDate]' --output table
+  echo "== Snapshots";      aws ec2 describe-snapshots --owner-ids self --filters "Name=tag:Proyecto,Values=plansec-$NN" --query 'Snapshots[].[SnapshotId,VolumeId,StartTime,State]' --output table
 fi

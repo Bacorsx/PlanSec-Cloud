@@ -5,8 +5,8 @@ F=0; N=0; rm -rf /tmp/gen-all
 TEMAS=$(cd $G && python3 -c "import temas; print(' '.join(t['clave'] for t in temas.TEMAS))")
 for tema in $TEMAS; do for motor in mariadb postgresql; do
   N=$((N+1)); nn=$(printf '%02d' $N)
-  (cd $G && python3 generar.py --nn $nn --nombre "Alumno $tema" --github test --tema $tema --motor $motor --salida /tmp/gen-all >/dev/null) || { echo "FALLA generar $tema $motor"; F=$((F+1)); continue; }
-  P=/tmp/gen-all/ti3062-$nn
+  (cd $G && python3 generar.py --codigo $nn --empresa "Empresa $tema" --github test --tema $tema --motor $motor --salida /tmp/gen-all >/dev/null) || { echo "FALLA generar $tema $motor"; F=$((F+1)); continue; }
+  P=/tmp/gen-all/plansec-$nn
   grep -rl "{{" $P && { echo "FALLA placeholders $tema $motor"; F=$((F+1)); }
   for f in $P/app-aws/*/*.php; do php -l $f >/dev/null 2>&1 || { echo "FALLA php -l $f"; F=$((F+1)); }; done
   for f in $(find $P/app-aws/instalador -name '*.sh'); do bash -n $f || { echo "FALLA bash -n $f"; F=$((F+1)); }; done

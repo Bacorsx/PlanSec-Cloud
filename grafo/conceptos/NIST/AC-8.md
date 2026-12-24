@@ -15,7 +15,6 @@ Mostrar un aviso de uso autorizado antes de dar acceso.
 ## Dónde aparece en el código
 
 - [[50-app (sh)]]
-- [[PASO-A-PASO (md)]]
 - [[diccionario]]
 - [[generar]]
 - [[index (php)]]

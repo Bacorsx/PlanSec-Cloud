@@ -6,7 +6,7 @@ archivo: plantillas/instalador/comun/01-hardening.sh
 
 Endurecimiento del SO (Unidad 2): identidades, sudoers, SSH, MFA, auditd y firewall de host. Uso: sudo bash 01-hardening.sh web|bd [IP_ADMIN] - IP_ADMIN (solo web): tu IP pública para SSH. Debe coincidir con sg-web-NN. - Coloca antes las llaves públicas ED25519 en ../llaves/<usuario>.pub Mantén una segunda sesión SSH abierta mientras lo ejecutas, por si algo falla.
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/instalador/comun/01-hardening.sh>)
+[Abrir el archivo](<../../../../../plantillas/instalador/comun/01-hardening.sh>)
 
 ## Usa
 
@@ -17,14 +17,15 @@ Endurecimiento del SO (Unidad 2): identidades, sudoers, SSH, MFA, auditd y firew
 
 - [[README (md) · generador]]
 - [[generar]]
-- [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[30-hardening (sh)]]
+- [[40-mfa-pam (py)]]
 - [[80-capas (sh)]]
+- [[LEEME (md)]]
 
 ## Conceptos
 
-[[Endurecimiento del SO]] · [[Firewall de host]] · [[MFA TOTP]] · [[Security Groups]] · [[auditd]]
+[[Configuración del despliegue]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[MFA TOTP]] · [[Security Groups]] · [[auditd]]
 
 ## Controles NIST
 

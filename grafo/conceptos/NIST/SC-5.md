@@ -14,7 +14,11 @@ Proteger contra la denegación de servicio.
 
 ## Dónde aparece en el código
 
+- [[api_rest (php)]]
 - [[diccionario]]
 - [[generar]]
+- [[generar_grafo (py)]]
+- [[index (php)]]
+- [[nucleo (php)]]
 
 Ver [[Diccionario del proyecto]]

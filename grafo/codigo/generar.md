@@ -4,9 +4,9 @@ archivo: generar.py
 ---
 # generar.py
 
-Generador automático del Proyecto Integrador TI3062 (Evaluación 4). Crea, para cada estudiante, un repositorio ti3062-NN listo para GitHub + Cloudflare Pages + AWS: - Sistema web de gestión/planificación que genera el PDF desde los datos (raíz del repo) - data/proyecto-NN.json precargado (borrador a completar con evidencia real) - app-caso/: aplicación PHP con 2 tablas relacionadas para web-NN - instalador/: scripts para AWS (VPC, SG, EC2, NAT temporal, snapshots) y para las instancias - PASO-A-PASO.md personalizado con el NN, nombres y comandos exactos Cada combinación (temática, colores, tip
+PlanSec-Cloud: kit de despliegue seguro en AWS para pymes. Con los datos de una empresa genera una carpeta plansec-NN con: - app-aws/: aplicación PHP del negocio (usuarios por rol, auditoría, API /api/v1) y su instalador - app-aws/instalador/: scripts para AWS (VPC, SG, EC2, NAT temporal, snapshots, CloudTrail, S3) y para los servidores - gestor/ + data/: sitio estático que registra controles, pruebas y evidencia, y genera el informe en PDF - PASO-A-PASO.md y GUIA-AWS-MANUAL.md con los nombres, IP y comandos de esa empresa El código NN (01 a 99) distingue cada despliegue y define su red: 10.NN
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/generar.py>)
+[Abrir el archivo](<../../generar.py>)
 
 ## Usa
 
@@ -35,17 +35,20 @@ Generador automático del Proyecto Integrador TI3062 (Evaluación 4). Crea, para
 
 ## Lo usan
 
-- [[LEEME (md) · generador]]
 - [[README (md) · generador]]
+- [[catalogo]]
+- [[Dockerfile]]
 - [[diccionario]]
 - [[generar_grafo (py)]]
 - [[50-app (sh)]]
+- [[60-app-local (sh)]]
 - [[70-generador (sh)]]
+- [[75-instalador-aws (sh)]]
 - [[run (sh)]]
 
 ## Conceptos
 
-[[AWS Academy]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[Borrador precargado]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cloudflare Pages]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]] · [[VPC y subredes]] · [[Variabilidad por estudiante]] · [[auditd]]
+[[API v1]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[Borrador precargado]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[Cifrado EBS e IMDSv2]] · [[CloudTrail]] · [[Cloudflare Pages]] · [[Configuración del despliegue]] · [[Diccionario]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[IP elástica]] · [[LUKS]] · [[Límite de peticiones]] · [[MFA TOTP]] · [[Manifiesto de scripts]] · [[NAT temporal]] · [[PDF desde los datos]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[Revisión de secretos]] · [[Roles de la app]] · [[Security Groups]] · [[Sesión segura]] · [[TLS web→bd]] · [[Token del gestor]] · [[VPC y subredes]] · [[auditd]]
 
 ## Controles NIST
 

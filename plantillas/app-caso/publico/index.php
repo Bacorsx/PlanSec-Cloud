@@ -1,8 +1,8 @@
 <?php
-/* {{APP_CASO}} — aplicación del caso · TI3062 NN {{NN}} · {{ESTUDIANTE}}
- * Solo este archivo, api.php, app.js y estilo.css están en el webroot; la lógica y la configuración viven en /var/www/ti3062. */
+/* {{APP_CASO}} — {{EMPRESA}} · PlanSec {{NN}}
+ * Solo este archivo, api.php, api-v1.php, app.js y estilo.css están en el webroot; la lógica y la configuración viven en /var/www/plansec. */
 declare(strict_types=1);
-$PRIV = getenv('TI3062_PRIV') ?: __DIR__ . '/../ti3062';
+$PRIV = getenv('PLANSEC_PRIV') ?: __DIR__ . '/../plansec';
 require $PRIV . '/nucleo.php';
 require $PRIV . '/patrones.php';
 
@@ -14,7 +14,7 @@ function ir(string $q): never { header('Location: ./' . $q, true, 303); exit; }
 function fallo(Throwable $e): string {
     try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable) {}
     if ($e instanceof RuntimeException && !($e instanceof PDOException)) return $e->getMessage();
-    error_log('[ti3062] ' . get_class($e) . ': ' . $e->getMessage());   // SI-11: el detalle queda en el log, no en pantalla
+    error_log('[plansec] ' . get_class($e) . ': ' . $e->getMessage());   // SI-11: el detalle queda en el log, no en pantalla
     return 'No fue posible completar la operación. Intenta nuevamente; si persiste, informa al administrador.';
 }
 
@@ -25,7 +25,16 @@ try {
 /* ------------------------------------------------ ingreso (sin sesión) */
 if (!usuario()) {
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['accion'] ?? '') === 'login') {
-        try { csrf_ok(); $e = ingresar((string)($_POST['usuario'] ?? ''), (string)($_POST['clave'] ?? '')); if ($e === null) ir('?v=panel'); $err = $e; }
+        try {
+            csrf_ok();
+            $n = contar('login_web|' . ip_cliente());   // SC-5: además del bloqueo por cuenta (AC-7)
+            if ($n > LOGIN_IP_RPM) {
+                if ($n === LOGIN_IP_RPM + 1) auditar('limite', 'usuario', LOGIN_IP_RPM . ' ingresos por minuto desde la IP');
+                http_response_code(429);
+                throw new RuntimeException('Demasiados intentos desde tu red. Espera un minuto.');
+            }
+            $e = ingresar((string)($_POST['usuario'] ?? ''), (string)($_POST['clave'] ?? '')); if ($e === null) ir('?v=panel'); $err = $e;
+        }
         catch (Throwable $e) { $err = fallo($e); }
     }
     $aviso = $_SESSION['aviso'] ?? ''; unset($_SESSION['aviso']);
@@ -65,30 +74,12 @@ try {
             if ($a === 'registrar') { exigir('operador'); $m = p_registrar(validar($H['campos'], $_POST), $_POST); }
             else $m = p_accion($a, entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro'));
         } elseif ($v === 'padre') {
-            $campos = array_merge($P['campos'], p_campos_padre());
-            if ($a === 'crear' || $a === 'editar') {
-                exigir('operador');
-                $d = validar($campos, $_POST);
-                if (isset($d['stock_minimo'])) $d['stock_minimo'] = entero($d['stock_minimo'], 0, 1000000, 'Stock mínimo');
-                if (isset($d['duracion_dias'])) $d['duracion_dias'] = entero($d['duracion_dias'], 1, 3650, 'Duración');
-                if ($a === 'crear') {
-                    $extra = ['activo' => 1, 'creado_en' => ahora_utc()] + (PATRON() === 'inventario' ? ['stock' => 0] : []) + (PATRON() === 'prestamos' ? ['estado_item' => 'Disponible'] : []);
-                    $id = insertar($P['tabla'], $d + $extra);
-                    auditar('crear', $P['tabla'], "#$id " . reset($d));
-                    $m = ucfirst($P['singular']) . ' registrado.';
-                } else {
-                    $id = entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro');
-                    $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($d)));
-                    if (!ejecutar("UPDATE {$P['tabla']} SET $set WHERE id = ?", [...array_values($d), $id])) throw new RuntimeException('No se encontró el registro.');
-                    auditar('editar', $P['tabla'], "#$id " . json_encode($d, JSON_UNESCAPED_UNICODE));
-                    $m = ucfirst($P['singular']) . ' actualizado.';
-                }
+            if ($a === 'crear') {
+                $m = p_padre_guardar($_POST)[1];
+            } elseif ($a === 'editar') {
+                $m = p_padre_guardar($_POST, entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro'))[1];
             } elseif ($a === 'activo') {
-                exigir('admin');
-                $id = entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro');
-                ejecutar("UPDATE {$P['tabla']} SET activo = 1 - activo WHERE id = ?", [$id]);
-                auditar('activar_desactivar', $P['tabla'], "#$id");
-                $m = 'Estado actualizado.';
+                $m = p_padre_activo(entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro'));
             } elseif ($a === 'mantencion' && PATRON() === 'prestamos') {
                 exigir('operador');
                 $id = entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Registro');
@@ -101,8 +92,9 @@ try {
             exigir('admin');
             if ($a === 'token_crear') {   // acceso de solo lectura para el gestor (se muestra una sola vez)
                 $nom = texto((string)($_POST['nombre'] ?? ''), 'Nombre del token', 60);
-                $_SESSION['token_nuevo'] = token_crear($nom);
-                auditar('token_crear', 'tokens_gestor', $nom);
+                $dias = entero($_POST['dias'] ?? '', 1, 365, 'Vigencia');
+                $_SESSION['token_nuevo'] = token_crear($nom, $dias);
+                auditar('token_crear', 'tokens_gestor', "$nom, vence en $dias días");
                 $m = 'Token creado. Cópialo ahora: no se volverá a mostrar.';
             } elseif ($a === 'token_revocar') {
                 $id = entero($_POST['id'] ?? '', 1, PHP_INT_MAX, 'Token');
@@ -179,7 +171,7 @@ function encabezado(string $titulo, array $nav, string $v): void {
 <title><?= h($titulo) ?> · <?= h($TEMA['nombre_app']) ?></title><link rel="stylesheet" href="estilo.css"><script src="app.js" defer></script></head>
 <body>
 <header class="barra">
-  <div class="marca"><span class="logo"><?= h(mb_substr($TEMA['nombre_app'], 0, 1)) ?></span><div><strong><?= h($TEMA['nombre_app']) ?></strong><small class="etiqueta">TI3062 · NN {{NN}} · <?= h(gethostname()) ?></small></div></div>
+  <div class="marca"><span class="logo"><?= h(mb_substr($TEMA['nombre_app'], 0, 1)) ?></span><div><strong><?= h($TEMA['nombre_app']) ?></strong><small class="etiqueta">PlanSec · NN {{NN}} · <?= h(gethostname()) ?></small></div></div>
   <div class="sesion">
     <button type="button" class="fantasma" id="tema" title="Cambiar modo claro/oscuro">◐</button>
     <span class="chip"><b><?= h($_SESSION['nombre']) ?></b> <?= insignia(ROLES[$_SESSION['rol']], 'info') ?></span>
@@ -191,7 +183,7 @@ function encabezado(string $titulo, array $nav, string $v): void {
   <?php foreach ($nav as $k => $t): ?><a href="?v=<?= h($k) ?>"<?= $k === $v ? ' aria-current="page"' : '' ?>><?= h($t) ?></a><?php endforeach; ?>
   <?php if (in_array($_SESSION['rol'], ['admin', 'auditor'], true)): ?>
   <span class="separador etiqueta">Gestor del proyecto</span>
-  <a href="https://ti3062-{{NN}}.pages.dev" target="_blank" rel="noopener noreferrer">Abrir el gestor ↗</a>
+  <a href="https://plansec-{{NN}}.pages.dev" target="_blank" rel="noopener noreferrer">Abrir el gestor ↗</a>
   <?php if ($_SESSION['rol'] === 'admin'): ?><a href="?v=usuarios#acceso-gestor">Acceso del gestor</a><?php endif; ?>
   <?php endif; ?>
 </nav>
@@ -419,18 +411,19 @@ case 'usuarios':
     $nuevo = $_SESSION['token_nuevo'] ?? ''; unset($_SESSION['token_nuevo']);
     echo '<div id="acceso-gestor" class="dos ancho-izq">';
     tarjeta_ini('Acceso del gestor'); ?>
-      <p class="nota">El gestor del proyecto (https://ti3062-{{NN}}.pages.dev) es otra aplicación: lee la evidencia de esta app por <code>api-gestor.php</code> con un token de <b>solo lectura</b>. Orígenes permitidos: <code><?= h(app_ini()['gestor_origen'] ?? '(ninguno)') ?></code>.</p>
+      <p class="nota">El gestor es otra aplicación. Lee la evidencia de esta app por <code>/api/v1/evidencia</code> con un token de servicio de <b>solo lectura</b>, que no ve registros del negocio y vence en la fecha que elijas. Orígenes permitidos: <code><?= h(app_ini()['gestor_origen'] ?? '(ninguno)') ?></code>.</p>
       <?php if ($nuevo): ?><div class="msg bien"><b>Token nuevo (cópialo ahora, no se volverá a mostrar):</b><br><code class="token num"><?= h($nuevo) ?></code><br>Pégalo en el gestor: <i>Validación y cierre → Conexión con la app de AWS</i>. No lo subas al repositorio ni lo incluyas en capturas.</div><?php endif; ?>
       <form method="post" action="?v=usuarios#acceso-gestor" class="formulario">
         <?= csrf_campo() ?><input type="hidden" name="accion" value="token_crear">
         <label><span>Nombre del token (p. ej. «Gestor Cloudflare»)</span><input name="nombre" required maxlength="60"></label>
+        <label><span>Vigencia</span><select name="dias"><?php foreach (TOKEN_DIAS as $d): ?><option value="<?= $d ?>"<?= $d === 90 ? ' selected' : '' ?>><?= $d ?> días</option><?php endforeach; ?></select></label>
         <button class="primario">Crear token de lectura</button>
       </form>
-    <?php tarjeta_fin('Se guarda solo el hash SHA-256 del token (IA-5). Cada lectura queda en Auditoría como lectura_gestor; los intentos con un token inválido, como token_invalido.');
+    <?php tarjeta_fin('Se guarda solo el hash SHA-256 del token (IA-5). Cada lectura queda en Auditoría como api_lectura_evidencia; los intentos con un token inválido, como api_token_invalido.');
     tarjeta_ini('Tokens del gestor');
-    echo tabla_html(['Nombre', 'Prefijo', 'Creado por', 'Creado', 'Último uso', 'Estado', ''], array_map(fn($t) => [h($t['nombre']), '<span class="num">tg_' . h($t['prefijo']) . '_…</span>', h($t['creado_por']),
-        '<span class="num">' . h(local($t['creado_en'])) . '</span>', '<span class="num">' . h(local($t['ultimo_uso'])) . '</span>',
-        (int)$t['activo'] ? insignia('Activo', 'bien') : insignia('Revocado', 'mal'),
+    echo tabla_html(['Nombre', 'Prefijo', 'Creado por', 'Vence', 'Último uso', 'Estado', ''], array_map(fn($t) => [h($t['nombre']), '<span class="num">tg_' . h($t['prefijo']) . '_…</span>', h($t['creado_por']),
+        '<span class="num">' . h(local($t['expira_en'], 'd-m-Y')) . '</span>', '<span class="num">' . h(local($t['ultimo_uso'])) . '</span>',
+        !(int)$t['activo'] ? insignia('Revocado', 'mal') : ($t['expira_en'] <= ahora_utc() ? insignia('Vencido', 'mal') : insignia('Activo', 'bien')),
         (int)$t['activo'] ? form_accion('usuarios', 'token_revocar', (int)$t['id'], 'Revocar', 'peligro', '¿Revocar el token? El gestor dejará de leer con él.') : ''], filas('SELECT * FROM tokens_gestor ORDER BY id DESC')));
     tarjeta_fin();
     echo '</div>';

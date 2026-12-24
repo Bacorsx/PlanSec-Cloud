@@ -4,22 +4,17 @@ archivo: plantillas/app-caso/privado/evidencia.php
 ---
 # evidencia.php
 
-Paquete de evidencia de la CAPA DE ENFOQUE para la CAPA DE INFORME (TI3062 NN {{NN}}). Solo datos medidos en este servidor: no incluye contraseñas, hashes ni datos personales de los registros. El gestor (otra aplicación) lo lee en vivo por api-gestor.php con un token de solo lectura.
+Paquete de evidencia de la app para el gestor (PlanSec {{NN}}). Solo datos medidos en este servidor: no incluye contraseñas, hashes ni datos personales de los registros. El gestor (otra aplicación) lo lee por GET /api/v1/evidencia con un token de servicio de solo lectura.
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/app-caso/privado/evidencia.php>)
-
-## Usa
-
-- [[api-gestor (php)]]
+[Abrir el archivo](<../../../../../plantillas/app-caso/privado/evidencia.php>)
 
 ## Lo usan
 
-- [[README (md) · generador]]
-- [[api-gestor (php)]]
+- [[api_rest (php)]]
 
 ## Conceptos
 
-[[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[Capa de enfoque]] · [[Capa de informe]] · [[HTTPS]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Roles de la app]] · [[TLS web→bd]] · [[Token del gestor]]
+[[API v1]] · [[Auditoría de la app]] · [[Bloqueo por intentos]] · [[CA del proyecto]] · [[CSRF y CSP]] · [[HTTPS]] · [[Paquete de evidencia]] · [[Patrón de negocio]] · [[Pruebas P1–P13]] · [[Roles de la app]] · [[TLS web→bd]]
 
 ## Controles NIST
 

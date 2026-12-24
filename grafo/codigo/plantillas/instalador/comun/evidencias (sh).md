@@ -6,24 +6,25 @@ archivo: plantillas/instalador/comun/evidencias.sh
 
 Muestra en pantalla (con hostname y fecha) la evidencia de cada control para capturar. Uso: sudo bash evidencias.sh [seccion]    secciones: identidad ssh mfa sudo auditd sesiones tls firewall red bd luks respaldo todo
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/plantillas/instalador/comun/evidencias.sh>)
+[Abrir el archivo](<../../../../../plantillas/instalador/comun/evidencias.sh>)
 
 ## Usa
 
+- [[pg_hba (conf)]]
 - [[nucleo (php)]]
 - [[config (env)]]
 
 ## Lo usan
 
-- [[README (md) · generador]]
 - [[generar]]
 - [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
 - [[03-snapshots-y-evidencias (sh)]]
+- [[capturas (sh)]]
 
 ## Conceptos
 
-[[CA del proyecto]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[TLS web→bd]] · [[auditd]]
+[[CA del proyecto]] · [[Configuración del despliegue]] · [[Endurecimiento del SO]] · [[Firewall de host]] · [[HTTPS]] · [[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]] · [[TLS web→bd]] · [[auditd]]
 
 ## Controles NIST
 

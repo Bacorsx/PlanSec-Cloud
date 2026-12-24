@@ -3,7 +3,7 @@ tags: [concepto]
 ---
 # IP elástica
 
-IP fija de web-NN para que la URL no cambie entre sesiones de AWS Academy.
+IP fija de web-NN para que la URL no cambie al detener la instancia.
 
 ## Dónde aparece
 
@@ -13,10 +13,7 @@ IP fija de web-NN para que la URL no cambie entre sesiones de AWS Academy.
 - [[03-snapshots-y-evidencias (sh)]]
 - [[GUIA-AWS-MANUAL (md)]]
 - [[PASO-A-PASO (md)]]
-- [[README (md) · estudiante]]
-- [[README (md) · generador]]
 - [[README-APP (md)]]
-- [[README-GESTOR (md)]]
 - [[app (js) · informe]]
 - [[generar]]
 - [[generar_grafo (py)]]

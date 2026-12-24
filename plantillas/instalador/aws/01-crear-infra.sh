@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Crea en AWS (receptor del despliegue) toda la red y las dos instancias del proyecto.
-# Ejecutar en AWS CloudShell o en un PC con AWS CLI y las credenciales de AWS Academy (AWS Details).
+# Ejecutar en AWS CloudShell o en un PC con AWS CLI y credenciales temporales de tu cuenta.
 # Uso: bash 01-crear-infra.sh <TU_IP_PUBLICA>      (ej: 190.20.30.40)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; source "$DIR/../config.env"
@@ -8,7 +8,10 @@ ADMIN_IP="${1:?Uso: $0 <tu IP pública de administración, ej 190.20.30.40>}"
 ADMIN_CIDR="${ADMIN_IP%/*}/32"
 export AWS_DEFAULT_REGION=$REGION
 ESTADO="$DIR/infra-$NN.env"
-tag() { echo "ResourceType=$1,Tags=[{Key=Name,Value=$2},{Key=Proyecto,Value=ti3062-$NN}]"; }
+CIFRADO=$([[ "${CIFRAR_EBS:-si}" == si ]] && echo true || echo false)   # SC-28: discos y sus snapshots
+# IMDSv2 obligatorio: un SSRF en la app no puede leer las credenciales del rol con un simple GET
+IMDS="HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=1"
+tag() { echo "ResourceType=$1,Tags=[{Key=Name,Value=$2},{Key=Proyecto,Value=plansec-$NN}]"; }
 paso() { echo -e "\n\033[1;36m▶ $*\033[0m"; }
 
 if [[ -f "$ESTADO" ]]; then echo "Ya existe $ESTADO (infraestructura creada). Bórralo solo si eliminaste los recursos."; exit 1; fi
@@ -52,7 +55,7 @@ aws ec2 authorize-security-group-ingress --group-id "$SGBD" --ip-permissions \
 echo -e "SGWEB=$SGWEB\nSGBD=$SGBD\nADMIN_CIDR=$ADMIN_CIDR" >> "$ESTADO"
 
 paso "Par de llaves ED25519 (cuenta ubuntu inicial)"
-KEY="llave-ti3062-$NN"
+KEY="llave-plansec-$NN"
 aws ec2 create-key-pair --key-name "$KEY" --key-type ed25519 --query KeyMaterial --output text > "$DIR/$KEY.pem"
 chmod 400 "$DIR/$KEY.pem"
 echo "KEY=$KEY" >> "$ESTADO"
@@ -66,22 +69,23 @@ echo "AMI=$AMI"
 
 paso "Instancia $WEB_HOST ($WEB_IP)"
 WEB=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TIPO_INSTANCIA" --key-name "$KEY" --subnet-id "$PUB" \
-  --private-ip-address "$WEB_IP" --security-group-ids "$SGWEB" --associate-public-ip-address \
+  --private-ip-address "$WEB_IP" --security-group-ids "$SGWEB" --associate-public-ip-address --metadata-options "$IMDS" \
+  --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"Encrypted\":$CIFRADO,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
   --user-data "$(printf '#!/bin/bash\nhostnamectl set-hostname %s\necho "127.0.1.1 %s" >> /etc/hosts\n' "$WEB_HOST" "$WEB_HOST")" \
   --tag-specifications "$(tag instance "$WEB_HOST")" "$(tag volume "vol-$WEB_HOST")" --query 'Instances[0].InstanceId' --output text)
 echo "WEB=$WEB" >> "$ESTADO"
 
 paso "Instancia $BD_HOST ($BD_IP) + volumen extra de 2 GB para LUKS"
 BD=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TIPO_INSTANCIA" --key-name "$KEY" --subnet-id "$PRIV" \
-  --private-ip-address "$BD_IP" --security-group-ids "$SGBD" --no-associate-public-ip-address \
-  --block-device-mappings '[{"DeviceName":"/dev/sdf","Ebs":{"VolumeSize":2,"VolumeType":"gp3","DeleteOnTermination":true}}]' \
+  --private-ip-address "$BD_IP" --security-group-ids "$SGBD" --no-associate-public-ip-address --metadata-options "$IMDS" \
+  --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"Encrypted\":$CIFRADO,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"Encrypted\":$CIFRADO,\"VolumeSize\":2,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
   --user-data "$(printf '#!/bin/bash\nhostnamectl set-hostname %s\necho "127.0.1.1 %s" >> /etc/hosts\n' "$BD_HOST" "$BD_HOST")" \
   --tag-specifications "$(tag instance "$BD_HOST")" "$(tag volume "vol-$BD_HOST")" --query 'Instances[0].InstanceId' --output text)
 echo "BD=$BD" >> "$ESTADO"
 
 aws ec2 wait instance-running --instance-ids "$WEB" "$BD"
 
-paso "IP elástica para $WEB_HOST (AWS Academy detiene las instancias al cerrar la sesión y la IP automática cambia)"
+paso "IP elástica para $WEB_HOST (la IP automática cambia cada vez que la instancia se detiene)"
 WEB_EIP=$(aws ec2 allocate-address --domain vpc --tag-specifications "$(tag elastic-ip "eip-$WEB_HOST")" --query AllocationId --output text)
 aws ec2 associate-address --instance-id "$WEB" --allocation-id "$WEB_EIP" >/dev/null
 WEB_PUB=$(aws ec2 describe-addresses --allocation-ids "$WEB_EIP" --query 'Addresses[0].PublicIp' --output text)

@@ -9,6 +9,7 @@ Cookie HttpOnly/Secure/SameSite, regeneración del ID, 15 min de inactividad y r
 
 - [[50-app (sh)]]
 - [[api (php)]]
+- [[api_rest (php)]]
 - [[diccionario]]
 - [[generar]]
 - [[generar_grafo (py)]]

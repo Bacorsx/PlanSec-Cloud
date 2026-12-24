@@ -15,9 +15,11 @@ Proteger la información de auditoría contra modificación o borrado.
 ## Dónde aparece en el código
 
 - [[01-configurar-bd (sh)]]
+- [[04-cloudtrail (sh)]]
 - [[50-app (sh)]]
-- [[LEEME (md) · pruebas]]
+- [[api_rest (php)]]
 - [[app (js) · informe]]
+- [[capturas-aws (sh)]]
 - [[diccionario]]
 - [[evidencia (php)]]
 - [[generar]]

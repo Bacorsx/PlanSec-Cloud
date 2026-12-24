@@ -1,68 +1,33 @@
-# ti3062-{{NN}} · {{APP_NAME}}
+# plansec-{{NN}} · {{EMPRESA}}
 
-Sistema web de gestión, planificación y generación automática del informe del **Proyecto Integrador de Seguridad en Infraestructura Cloud y Redes** (TI3062, Evaluación 4).
+Aplicación **{{APP_CASO}}** ({{TEMA_TITULO}}) desplegada en AWS, y un gestor que registra sus controles de seguridad, pruebas y evidencia. Generado con PlanSec-Cloud el {{FECHA}}.
 
-| | |
-|---|---|
-| **Autor** | {{ESTUDIANTE}} — N° de lista {{NN}} |
-| **Sistema publicado** | https://ti3062-{{NN}}.pages.dev |
-| **Repositorio** | https://github.com/{{GITHUB}}/ti3062-{{NN}} |
-| **Caso** | {{APP_CASO}} — {{TEMA_TITULO}} |
-| **App del caso (AWS)** | https://&lt;IP_ELASTICA_web-{{NN}}&gt;/ (HTTP redirige a HTTPS) |
-
-## Descripción
-
-El sistema reemplaza al informe tradicional. Sus módulos son: panel de resumen con indicadores calculados, gestión y planificación (hitos, tareas, cronograma), problemática y requerimientos, análisis cloud/multicloud, controles NIST SP 800-53 Rev. 5, implementación (topología, Security Groups, bitácora con evidencias), validación y cierre (pruebas, hallazgos, CIA, riesgos, Gobierno TI, mejoras) y el **botón que genera el PDF desde los datos registrados**.
-
-La infraestructura se despliega en **AWS** (VPC-{{NN}} 10.{{NNIP}}.0.0/16) con `web-{{NN}}` en la subred pública y `bd-{{NN}}` ({{MOTOR_NOMBRE}}) en la subred privada.
-
-## Arquitectura: dos aplicaciones separadas en un repositorio
-
-| Aplicación | Qué es | Dónde corre | Carpeta |
+| Aplicación | Qué hace | Dónde corre | Carpeta |
 |---|---|---|---|
-| **App del caso** (plantilla AWS) | App del negocio con usuarios, reglas, reportes y auditoría | web-{{NN}} en AWS (base en bd-{{NN}}) | `app-aws/` |
-| **Gestor del proyecto** | Gestión, planificación, evidencias y PDF | https://ti3062-{{NN}}.pages.dev (Cloudflare Pages) | `gestor/` y `data/` |
+| **{{APP_CASO}}** | Opera el negocio: usuarios por rol, reglas, reportes, auditoría y API | `web-{{NN}}` en AWS, con la base en `bd-{{NN}}` | [`app-aws/`](app-aws/README.md) |
+| **Gestor** | Registra controles NIST, pruebas, hallazgos y riesgos; genera el informe en PDF | Cloudflare Pages o cualquier hosting estático | [`gestor/`](gestor/README.md) y `data/` |
 
-Son aplicaciones distintas, como exige la pauta: no comparten código, sesión ni base de datos. El gestor **lee la app en vivo** por `https://<IP_ELASTICA>/api-gestor.php` con un **token de solo lectura** que crea el administrador de la app (*Usuarios → Acceso del gestor*). El token se guarda solo en el navegador de quien usa el gestor, la app guarda únicamente su hash, cada lectura queda en la auditoría de la app y el acceso se limita al origen del gestor (`/etc/ti3062/app.ini`).
+Están separadas a propósito: no comparten código, sesión ni base de datos. El gestor solo puede **leer** la evidencia de la app, por `/api/v1/evidencia` y con un token que vence.
 
-## Aplicación del caso ({{APP_CASO}})
+## Por dónde empezar
 
-- **Funciones del negocio** (no es solo un formulario): las define el patrón de la temática (inventario, reservas, préstamos, órdenes o membresías). Incluye reglas validadas en el servidor dentro de transacciones, disponibilidad o estados, reportes y exportación CSV.
-- **Usuarios y roles**: administrador (todo), operador (registra y opera) y auditor (consulta, reportes y auditoría). Contraseñas con hash, bloqueo tras 5 intentos y sesión de 15 min.
-- **Datos en vivo y cifrados**: el panel consulta cada 5 s a bd-{{NN}} por **TLS 1.2/1.3 con certificado verificado** (CA propia del proyecto) y muestra el camino del dato.
-- **4 tablas relacionadas** en {{MOTOR_NOMBRE}}: `usuarios_app`, `{{TABLA_PADRE}}`, `{{TABLA_HIJO}}` y `auditoria_app` (registro que la app no puede borrar).
-
-## Diccionario y sugerencias
-
-`data/diccionario-{{NN}}.json` trae los controles NIST y la información base del informe adaptados a este proyecto. Mientras rellenas el sistema verás listas desplegables, autocompletado de filas, paneles **💡 Sugerencias** y botones **💡 Sugerir texto**. En el módulo **Diccionario** puedes buscar controles y revisar el contenido mínimo exigido.
+1. [PASO-A-PASO.md](PASO-A-PASO.md): despliegue completo, con los nombres, IP y comandos de este proyecto.
+2. [GUIA-AWS-MANUAL.md](GUIA-AWS-MANUAL.md): la misma red creada a mano en la consola de AWS, y los refuerzos opcionales.
 
 ## Estructura
 
 ```
-index.html                         Redirige a gestor/ (la URL de la pauta sigue siendo ti3062-{{NN}}.pages.dev)
-gestor/                            Gestor del proyecto: index.html, app.js, styles.css y vendor/ (jsPDF local)
-data/proyecto-{{NN}}.json          Datos del proyecto que usa el gestor (importables para restaurar todo)
-data/diccionario-{{NN}}.json       Diccionario base: controles NIST, textos sugeridos y contenido mínimo
-app-aws/publico · app-aws/privado  App PHP del caso: webroot mínimo (incluye api-gestor.php) y lógica fuera del webroot
-app-aws/instalador/aws/            Alternativa por scripts (VPC, SG, EC2, NAT, snapshots) y lambda-snapshots.py (refuerzo opcional)
-app-aws/instalador/comun/ web/ bd/ Paquetes, hardening, MFA, auditd, firewall, BD, LUKS, respaldo
-PASO-A-PASO.md                     Guía completa: qué se hace a mano, en tu PC, en web-{{NN}}, en bd-{{NN}} y en el gestor
-GUIA-AWS-MANUAL.md                 Infraestructura AWS por consola, refuerzos opcionales y matriz pauta ↔ implementación
+gestor/                    Sitio estático: index.html, app.js, capturas.js, config.js, styles.css y vendor/ (jsPDF)
+data/                      Datos del proyecto y diccionario de controles, en JSON
+_headers                   Cabeceras de seguridad del gestor (CSP) para Cloudflare Pages
+app-aws/publico            Webroot mínimo de la app
+app-aws/privado            Lógica de la app y de la API, fuera del webroot
+app-aws/instalador/aws     Red, instancias, NAT temporal, snapshots, CloudTrail y S3
+app-aws/instalador/comun   Paquetes, hardening, evidencia y capturas
+app-aws/instalador/bd      Base de datos con TLS, LUKS, respaldo y restauración
+app-aws/instalador/web     Apache, HTTPS y publicación de la app
 ```
 
-## Instrucciones de uso
+## Secretos
 
-1. Abrir https://ti3062-{{NN}}.pages.dev (abre `gestor/`). Al primer ingreso carga `data/proyecto-{{NN}}.json`.
-2. Los cambios se guardan automáticamente en el navegador (IndexedDB, con espacio para todas las capturas; el chip superior muestra el tamaño).
-3. **Documento y datos → Exportar JSON** y reemplazar `data/proyecto-{{NN}}.json` en el repositorio para versionar los datos.
-4. **Importar JSON** o **Restaurar desde el repositorio** restaura el proyecto completo.
-5. **Validación y cierre → Conexión con la app de AWS**: URL de la app y token; **Leer evidencia de la app** completa *Obtenido* en las pruebas medidas (sin sobrescribir) y agrega el registro a la bitácora.
-6. **Generar PDF** construye el documento técnico (secciones 0 a 7) a partir de los datos actuales.
-
-## Seguridad del repositorio
-
-No contiene llaves privadas, secretos TOTP, códigos QR, códigos de emergencia ni credenciales de base de datos (estas viven en `/etc/ti3062/db.ini` en web-{{NN}}). Tampoco contiene tokens del gestor.
-
-- `app-aws/instalador/verificar-secretos.sh` revisa el repositorio; `.githooks/pre-push` lo ejecuta antes de cada push (`git config core.hooksPath .githooks`).
-- `app-aws/instalador/revisar-instalador.sh` verifica `MANIFIESTO.sha256`, la sintaxis y los permisos de los scripts y resume las reglas que se aplicarán. Ejecútalo antes de instalar.
-- `.gitattributes` fija el fin de línea LF para que los scripts funcionen aunque se clonen en Windows.
+El repositorio no debe contener llaves privadas, códigos TOTP, contraseñas ni tokens. `app-aws/instalador/verificar-secretos.sh` lo revisa y el gancho `.githooks/pre-push` lo ejecuta antes de cada push (`git config core.hooksPath .githooks`).

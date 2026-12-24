@@ -6,7 +6,7 @@ archivo: pruebas/20-luks-respaldo.sh
 
 LUKS en /respaldos, cron de respaldo, restauración probada y P8
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/pruebas/20-luks-respaldo.sh>)
+[Abrir el archivo](<../../../pruebas/20-luks-respaldo.sh>)
 
 ## Usa
 
@@ -18,10 +18,10 @@ LUKS en /respaldos, cron de respaldo, restauración probada y P8
 ## Lo usan
 
 - [[90-todo (sh)]]
-- [[LEEME (md) · pruebas]]
+- [[LEEME (md)]]
 
 ## Conceptos
 
-[[Capa de enfoque]] · [[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]]
+[[Capa de enfoque]] · [[Configuración del despliegue]] · [[LUKS]] · [[Pruebas P1–P13]] · [[Respaldo cifrado]]
 
 Capa: [[Arquitectura]] · pruebas

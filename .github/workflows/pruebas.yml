@@ -1,0 +1,82 @@
+name: pruebas
+
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generador:
+    name: Generador, sintaxis y scripts de AWS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 15 rubros × 2 motores
+        run: bash pruebas/70-generador.sh | tee r.txt && grep -q 'FALLAS. 0$' r.txt
+      - name: Scripts de AWS con una CLI simulada
+        run: bash pruebas/75-instalador-aws.sh
+      - name: shellcheck y JavaScript
+        run: |
+          python3 generar.py --codigo 07 --empresa "Empresa de prueba" --github prueba --salida /tmp/lint
+          find /tmp/lint pruebas demo -name '*.sh' -print0 | xargs -0 shellcheck -S warning -e SC1090,SC1091,SC2034,SC2044,SC2053
+          find /tmp/lint -name '*.js' -not -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
+
+  app:
+    name: App · ${{ matrix.tema }} · ${{ matrix.motor }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tema: ferreteria, motor: postgresql }
+          - { tema: ferreteria, motor: mariadb }
+          - { tema: canchas, motor: postgresql }
+          - { tema: hostal, motor: mariadb }
+          - { tema: laboratorio, motor: postgresql }
+          - { tema: armado, motor: mariadb }
+          - { tema: gimnasio, motor: postgresql }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paquetes
+        env: { DEBIAN_FRONTEND: noninteractive }
+        run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends python3 openssl curl ca-certificates apache2 libapache2-mod-php8.3 php8.3-cli php8.3-mbstring \
+            php8.3-pgsql php8.3-mysql postgresql-16 mariadb-server openssh-server libpam-google-authenticator oathtool
+      - name: App, API, tokens, límites y TLS
+        run: bash pruebas/60-app-local.sh ${{ matrix.tema }} ${{ matrix.motor }}
+      - name: MFA con PAM real
+        if: matrix.tema == 'gimnasio'
+        run: python3 pruebas/40-mfa-pam.py
+
+  demo:
+    name: Demo con Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Espera la app
+        run: timeout 120 bash -c 'until curl -fsk https://localhost:8443/api/v1/salud; do sleep 2; done'
+      - name: Prueba la API
+        run: |
+          docker compose exec -T app cat /secretos-web/credenciales > credenciales.txt
+          python3 pruebas/probar-api.py https://localhost:8443/api/v1 --inseguro --credenciales credenciales.txt
+      - name: Gestor con CSP y base sin puertos publicados
+        run: |
+          curl -fsSI http://localhost:8080/gestor/ | tee /dev/stderr | grep -qi "content-security-policy: default-src 'self'"
+          curl -fs http://localhost:8080/data/proyecto-07.json | python3 -c "import json,sys; assert json.load(sys.stdin)['meta']['nn'] == '07'"
+          test -z "$(docker compose ps bd --format '{{range .Publishers}}{{if .PublishedPort}}{{.PublishedPort}}{{end}}{{end}}')"
+      - name: Registros si algo falla
+        if: failure()
+        run: docker compose logs --no-color

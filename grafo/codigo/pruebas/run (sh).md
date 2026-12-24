@@ -6,7 +6,7 @@ archivo: pruebas/run.sh
 
 Uso: bash run.sh <prueba> <args...>   — regenera los proyectos si se pide con REGEN=1 y guarda log
 
-[Abrir el archivo](<file:///C:/Users/Darcu/OneDrive/Desktop/seguridad/generador-ti3062/pruebas/run.sh>)
+[Abrir el archivo](<../../../pruebas/run.sh>)
 
 ## Usa
 

@@ -14,6 +14,7 @@ Revisar y analizar los registros de forma periódica.
 
 ## Dónde aparece en el código
 
+- [[04-cloudtrail (sh)]]
 - [[diccionario]]
 - [[generar]]
 

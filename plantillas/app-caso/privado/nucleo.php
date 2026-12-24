@@ -1,8 +1,8 @@
 <?php
-/* Núcleo de la aplicación del caso — TI3062 NN {{NN}}
- * Vive FUERA del webroot (/var/www/ti3062). Contiene conexión a la BD con TLS verificado, sesión segura,
+/* Núcleo de la aplicación · PlanSec {{NN}}
+ * Vive FUERA del webroot (/var/www/plansec). Contiene conexión a la BD con TLS verificado, sesión segura,
  * autenticación con bloqueo por intentos, control de acceso por rol, CSRF, validación y auditoría.
- * Las credenciales NO están en el código: se leen de /etc/ti3062/db.ini (640 root:www-data). */
+ * Las credenciales NO están en el código: se leen de /etc/plansec/db.ini (640 root:www-data). */
 declare(strict_types=1);
 require __DIR__ . '/config_tema.php';
 
@@ -13,11 +13,16 @@ const BLOQUEO_MIN = 15;       // AC-7
 const MIN_CLAVE = 12;         // IA-5(1)
 const ROLES = ['admin' => 'Administrador', 'operador' => 'Operador', 'auditor' => 'Auditor'];
 const NIVEL = ['auditor' => 1, 'operador' => 2, 'admin' => 3];
+const TOKEN_DIAS = [30, 90, 180, 365];   // IA-5: vigencias que puede elegir el administrador para un token de servicio
+const LOGIN_IP_RPM = 20;      // SC-5: ingresos por minuto desde una misma IP
 const ZONA = 'America/Santiago';
 
 date_default_timezone_set('UTC');
 ini_set('display_errors', '0');   // SI-11
 error_reporting(E_ALL);
+
+/* Acción rechazada por rol (AC-3): la UI la muestra como mensaje y la API la responde con 403 */
+class Denegado extends RuntimeException {}
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function hoy(): string { return (new DateTimeImmutable('now', new DateTimeZone(ZONA)))->format('Y-m-d'); }
@@ -45,7 +50,7 @@ function cabeceras(): void {
 function ini(): array {
     static $i = null;
     if ($i === null) {
-        $i = @parse_ini_file(getenv('TI3062_DBINI') ?: '/etc/ti3062/db.ini');
+        $i = @parse_ini_file(getenv('PLANSEC_DBINI') ?: '/etc/plansec/db.ini');
         if (!$i) throw new RuntimeException('No se encontró la configuración de la base de datos.');
     }
     return $i;
@@ -82,7 +87,7 @@ function canal_bd(): array {
         return ['ok' => true, 'tls' => $tls, 'cipher' => $cipher, 'verificado' => !empty(ini()['ssl_ca']),
                 'ms' => round((microtime(true) - $t0) * 1000, 1), 'bd' => ini()['host'] . ':' . ini()['port'], 'web' => gethostname()];
     } catch (Throwable $e) {
-        error_log('[ti3062] canal: ' . $e->getMessage());
+        error_log('[plansec] canal: ' . $e->getMessage());
         return ['ok' => false, 'tls' => '', 'cipher' => '', 'verificado' => false, 'ms' => 0, 'bd' => ini()['host'] ?? '?', 'web' => gethostname()];
     }
 }
@@ -100,37 +105,57 @@ function ejecutar(string $sql, array $p = []): int { $st = db()->prepare($sql); 
 /* ---------------------------------------------------------------- acceso del gestor (otra aplicación) */
 function app_ini(): array {
     static $c = null;
-    return $c ??= (@parse_ini_file(getenv('TI3062_APPINI') ?: '/etc/ti3062/app.ini') ?: []);
+    return $c ??= (@parse_ini_file(getenv('PLANSEC_APPINI') ?: '/etc/plansec/app.ini') ?: []);
 }
 function origen_permitido(string $o): bool {
     $lista = preg_split('/[\s,]+/', trim((string)(app_ini()['gestor_origen'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
     return in_array(rtrim($o, '/'), array_map(fn($x) => rtrim($x, '/'), $lista), true);
 }
-/* Token de solo lectura: tg_<prefijo 8 hex>_<secreto 40 hex>. Se guarda el prefijo y el SHA-256 del secreto (IA-5). */
-function token_crear(string $nombre): string {
+/* Token de servicio, de solo lectura: tg_<prefijo 8 hex>_<secreto 40 hex>. Se guarda el prefijo y el SHA-256 del secreto (IA-5). */
+function token_crear(string $nombre, int $dias = 90): string {
+    if (!in_array($dias, TOKEN_DIAS, true)) throw new RuntimeException('Vigencia no permitida.');
     $pref = bin2hex(random_bytes(4)); $sec = bin2hex(random_bytes(20));
-    insertar('tokens_gestor', ['nombre' => $nombre, 'prefijo' => $pref, 'hash' => hash('sha256', $sec), 'creado_por' => $_SESSION['usuario'] ?? 'consola', 'activo' => 1, 'creado_en' => ahora_utc()]);
+    insertar('tokens_gestor', ['nombre' => $nombre, 'prefijo' => $pref, 'hash' => hash('sha256', $sec), 'creado_por' => $_SESSION['usuario'] ?? 'consola', 'activo' => 1,
+        'expira_en' => gmdate('Y-m-d H:i:s', time() + $dias * 86400), 'creado_en' => ahora_utc()]);
     return "tg_{$pref}_{$sec}";
 }
 function token_valido(string $t): ?array {
     if (!preg_match('/^tg_([0-9a-f]{8})_([0-9a-f]{40})$/', $t, $m)) return null;
-    $r = fila('SELECT * FROM tokens_gestor WHERE prefijo = ? AND activo = 1', [$m[1]]);
+    $r = fila('SELECT * FROM tokens_gestor WHERE prefijo = ? AND activo = 1 AND expira_en > ?', [$m[1], ahora_utc()]);
     if (!$r || !hash_equals($r['hash'], hash('sha256', $m[2]))) return null;
     ejecutar('UPDATE tokens_gestor SET ultimo_uso = ? WHERE id = ?', [ahora_utc(), $r['id']]);
     return $r;
 }
 
+/* ---------------------------------------------------------------- límite de peticiones (SC-5)
+ * Cuenta por clave en ventanas de 60 s. Hay una sola fila por clave, que se reutiliza: un ataque no hace crecer la base. */
+function contar(string $clave): int {
+    $k = hash('sha256', $clave); $v = intdiv(time(), 60);
+    $sube = fn(): int => ejecutar('UPDATE limites SET n = CASE WHEN ventana = ? THEN n + 1 ELSE 1 END, ventana = ? WHERE clave = ?', [$v, $v, $k]);
+    if (!$sube()) {
+        try { ejecutar('INSERT INTO limites (clave, ventana, n) VALUES (?, ?, 1)', [$k, $v]); }
+        catch (PDOException) { $sube(); }   // otra petición creó la fila al mismo tiempo
+    }
+    return (int)valor('SELECT n FROM limites WHERE clave = ?', [$k]);
+}
+function ip_cliente(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? 'cli'); }
+/* Eventos que puede provocar alguien sin sesión: se registran los 5 primeros por IP y minuto, para que no puedan llenar la auditoría */
+function auditar_anonimo(string $accion, string $entidad, string $detalle, string $usuario = '-'): void {
+    if (contar("auditar|$accion|" . ip_cliente()) <= 5) auditar($accion, $entidad, $detalle, $usuario);
+}
+
 /* ---------------------------------------------------------------- auditoría (AU-2, AU-3, AU-9) */
+// AUD_PREFIJO = 'api_' cuando la acción llega por /api/v1: así se distingue de la interfaz web
 function auditar(string $accion, string $entidad, string $detalle = '', ?string $usuario = null): void {
     try {
         insertar('auditoria_app', ['fecha' => ahora_utc(), 'usuario' => mb_substr($usuario ?? ($_SESSION['usuario'] ?? '-'), 0, 40),
-            'accion' => $accion, 'entidad' => $entidad, 'detalle' => mb_substr($detalle, 0, 500), 'ip' => $_SERVER['REMOTE_ADDR'] ?? 'cli']);
-    } catch (Throwable $e) { error_log('[ti3062] auditoria: ' . $e->getMessage()); }
+            'accion' => mb_substr(($GLOBALS['AUD_PREFIJO'] ?? '') . $accion, 0, 40), 'entidad' => $entidad, 'detalle' => mb_substr($detalle, 0, 500), 'ip' => $_SERVER['REMOTE_ADDR'] ?? 'cli']);
+    } catch (Throwable $e) { error_log('[plansec] auditoria: ' . $e->getMessage()); }
 }
 
 /* ---------------------------------------------------------------- sesión (AC-12, SC-23) */
 function iniciar_sesion(bool $actividad = true): void {
-    session_name('ti3062_sid');
+    session_name('plansec_sid');
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => es_https(), 'httponly' => true, 'samesite' => 'Strict']);
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
@@ -161,7 +186,7 @@ function puede(string $rol_min): bool { return isset($_SESSION['rol']) && NIVEL[
 function exigir(string $rol_min): void {
     if (!puede($rol_min)) {
         auditar('acceso_denegado', 'rol', 'Requiere ' . $rol_min . ' (' . ($_SERVER['REQUEST_URI'] ?? '') . ')');
-        throw new RuntimeException('Tu rol no permite esta acción.');
+        throw new Denegado('Tu rol no permite esta acción.');
     }
 }
 function csrf_ok(): void {
@@ -201,7 +226,7 @@ function ingresar(string $u, string $clave): ?string {
     if (password_needs_rehash($r['hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT)) {
         ejecutar('UPDATE usuarios_app SET hash = ? WHERE id = ?', [hash_clave($clave), $r['id']]);
     }
-    session_regenerate_id(true);   // SC-23: evita fijación de sesión
+    if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);   // SC-23: evita fijación de sesión (la API no usa cookie)
     $_SESSION = ['uid' => (int)$r['id'], 'usuario' => $r['usuario'], 'nombre' => $r['nombre'], 'rol' => $r['rol'],
                  'inicio' => time(), 'ultimo' => time(), 'csrf' => bin2hex(random_bytes(32))];
     auditar('login_ok', 'usuario', 'Rol ' . $r['rol']);
